@@ -1,0 +1,81 @@
+{
+ "package": "com.android.settings",
+ "nodes": [
+  {
+   "id": 1,
+   "text": "Settings",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": false,
+   "bounds": [
+    40,
+    200,
+    600,
+    300
+   ]
+  },
+  {
+   "id": 2,
+   "text": "Connections",
+   "desc": "",
+   "cls": "LinearLayout",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    0,
+    500,
+    1080,
+    680
+   ]
+  },
+  {
+   "id": 3,
+   "text": "Wi-Fi • Bluetooth • SIM manager",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": false,
+   "bounds": [
+    160,
+    600,
+    900,
+    660
+   ]
+  },
+  {
+   "id": 4,
+   "text": "Sounds and vibration",
+   "desc": "",
+   "cls": "LinearLayout",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    0,
+    700,
+    1080,
+    880
+   ]
+  },
+  {
+   "id": 5,
+   "text": "Display",
+   "desc": "",
+   "cls": "LinearLayout",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    0,
+    900,
+    1080,
+    1080
+   ]
+  }
+ ],
+ "device": {
+  "wifiOn": false,
+  "wifiConnected": false,
+  "brand": "samsung"
+ },
+ "source": "hand-made from the Pixel/Samsung layouts; replace with a real dump from the phone"
+}

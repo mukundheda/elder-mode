@@ -1,0 +1,81 @@
+{
+ "package": "com.android.settings",
+ "nodes": [
+  {
+   "id": 1,
+   "text": "Network & internet",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": false,
+   "bounds": [
+    40,
+    200,
+    900,
+    300
+   ]
+  },
+  {
+   "id": 2,
+   "text": "Internet",
+   "desc": "",
+   "cls": "LinearLayout",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    0,
+    400,
+    1080,
+    560
+   ]
+  },
+  {
+   "id": 3,
+   "text": "Off",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": false,
+   "bounds": [
+    160,
+    500,
+    400,
+    550
+   ]
+  },
+  {
+   "id": 4,
+   "text": "Calls & SMS",
+   "desc": "",
+   "cls": "LinearLayout",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    0,
+    580,
+    1080,
+    740
+   ]
+  },
+  {
+   "id": 5,
+   "text": "Airplane mode",
+   "desc": "",
+   "cls": "LinearLayout",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    0,
+    760,
+    1080,
+    920
+   ]
+  }
+ ],
+ "device": {
+  "wifiOn": false,
+  "wifiConnected": false,
+  "brand": "google"
+ },
+ "source": "hand-made from the Pixel/Samsung layouts; replace with a real dump from the phone"
+}

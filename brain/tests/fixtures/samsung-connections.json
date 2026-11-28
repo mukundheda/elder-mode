@@ -1,0 +1,68 @@
+{
+ "package": "com.android.settings",
+ "nodes": [
+  {
+   "id": 1,
+   "text": "Connections",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": false,
+   "bounds": [
+    40,
+    200,
+    600,
+    300
+   ]
+  },
+  {
+   "id": 2,
+   "text": "Wi-Fi",
+   "desc": "",
+   "cls": "LinearLayout",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    0,
+    400,
+    880,
+    560
+   ]
+  },
+  {
+   "id": 3,
+   "text": "",
+   "desc": "",
+   "cls": "Switch",
+   "viewId": "android:id/switch_widget",
+   "click": true,
+   "bounds": [
+    900,
+    420,
+    1040,
+    540
+   ],
+   "checked": false
+  },
+  {
+   "id": 4,
+   "text": "Bluetooth",
+   "desc": "",
+   "cls": "LinearLayout",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    0,
+    580,
+    880,
+    740
+   ]
+  }
+ ],
+ "device": {
+  "wifiOn": false,
+  "wifiConnected": false,
+  "brand": "samsung"
+ },
+ "source": "hand-made from the Pixel/Samsung layouts; replace with a real dump from the phone"
+}

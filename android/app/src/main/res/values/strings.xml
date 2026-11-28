@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Helper</string>
+    <string name="service_description">Helper आपकी स्क्रीन पढ़ता है ताकि सही बटन के चारों ओर गोला बना सके। यह आपके लिए कभी कुछ नहीं दबाता।</string>
+</resources>

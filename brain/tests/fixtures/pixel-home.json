@@ -1,0 +1,67 @@
+{
+ "package": "com.google.android.apps.nexuslauncher",
+ "nodes": [
+  {
+   "id": 1,
+   "text": "Phone",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    40,
+    2000,
+    240,
+    2200
+   ]
+  },
+  {
+   "id": 2,
+   "text": "Settings",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    300,
+    1700,
+    500,
+    1900
+   ]
+  },
+  {
+   "id": 3,
+   "text": "WhatsApp",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    560,
+    1700,
+    760,
+    1900
+   ]
+  },
+  {
+   "id": 4,
+   "text": "Chrome",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    820,
+    1700,
+    1020,
+    1900
+   ]
+  }
+ ],
+ "device": {
+  "wifiOn": false,
+  "wifiConnected": false,
+  "brand": "google"
+ },
+ "source": "hand-made from the Pixel/Samsung layouts; replace with a real dump from the phone"
+}

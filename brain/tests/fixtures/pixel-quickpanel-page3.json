@@ -1,0 +1,348 @@
+{
+ "package": "com.android.systemui",
+ "nodes": [
+  {
+   "id": 1,
+   "text": "",
+   "desc": "Display brightness",
+   "cls": "FrameLayout",
+   "viewId": "com.android.systemui:id/brightness_slider",
+   "click": false,
+   "bounds": [
+    42,
+    357,
+    1038,
+    483
+   ]
+  },
+  {
+   "id": 2,
+   "text": "Display brightness",
+   "desc": "",
+   "cls": "SeekBar",
+   "viewId": "com.android.systemui:id/slider",
+   "click": false,
+   "bounds": [
+    42,
+    357,
+    1038,
+    483
+   ]
+  },
+  {
+   "id": 3,
+   "text": "Dump SysUI Heap, rss: 190M / 0B",
+   "desc": "",
+   "cls": "LinearLayout",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    42,
+    525,
+    529,
+    735
+   ]
+  },
+  {
+   "id": 4,
+   "text": "Dump SysUI Heap",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "com.android.systemui:id/tile_label",
+   "click": false,
+   "bounds": [
+    163,
+    579,
+    418,
+    630
+   ]
+  },
+  {
+   "id": 5,
+   "text": "rss: 190M / 0B",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "com.android.systemui:id/app_label",
+   "click": false,
+   "bounds": [
+    163,
+    630,
+    418,
+    681
+   ]
+  },
+  {
+   "id": 6,
+   "text": "SystemUIGX, Enabled",
+   "desc": "",
+   "cls": "LinearLayout",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    550,
+    525,
+    1037,
+    735
+   ]
+  },
+  {
+   "id": 7,
+   "text": "SystemUIGX",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "com.android.systemui:id/tile_label",
+   "click": false,
+   "bounds": [
+    671,
+    579,
+    979,
+    630
+   ]
+  },
+  {
+   "id": 8,
+   "text": "Enabled",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "com.android.systemui:id/app_label",
+   "click": false,
+   "bounds": [
+    671,
+    630,
+    979,
+    681
+   ]
+  },
+  {
+   "id": 9,
+   "text": "",
+   "desc": "Page 3 of 3",
+   "cls": "ViewGroup",
+   "viewId": "com.android.systemui:id/footer_page_indicator",
+   "click": false,
+   "bounds": [
+    506,
+    1480,
+    573,
+    1501
+   ]
+  },
+  {
+   "id": 10,
+   "text": "",
+   "desc": "Edit order of settings.",
+   "cls": "ImageView",
+   "viewId": "android:id/edit",
+   "click": true,
+   "bounds": [
+    907,
+    1428,
+    1033,
+    1554
+   ]
+  },
+  {
+   "id": 11,
+   "text": "Signed in as Owner",
+   "desc": "",
+   "cls": "FrameLayout",
+   "viewId": "com.android.systemui:id/multi_user_switch",
+   "click": true,
+   "bounds": [
+    671,
+    2200,
+    797,
+    2326
+   ]
+  },
+  {
+   "id": 12,
+   "text": "",
+   "desc": "Signed in as Owner",
+   "cls": "ImageView",
+   "viewId": "com.android.systemui:id/icon",
+   "click": false,
+   "bounds": [
+    707,
+    2236,
+    760,
+    2289
+   ]
+  },
+  {
+   "id": 13,
+   "text": "Open settings.",
+   "desc": "",
+   "cls": "FrameLayout",
+   "viewId": "com.android.systemui:id/settings_button_container",
+   "click": true,
+   "bounds": [
+    797,
+    2200,
+    923,
+    2326
+   ]
+  },
+  {
+   "id": 14,
+   "text": "",
+   "desc": "Open settings.",
+   "cls": "ImageView",
+   "viewId": "com.android.systemui:id/icon",
+   "click": false,
+   "bounds": [
+    833,
+    2236,
+    886,
+    2289
+   ]
+  },
+  {
+   "id": 15,
+   "text": "Power menu",
+   "desc": "",
+   "cls": "FrameLayout",
+   "viewId": "com.android.systemui:id/pm_lite",
+   "click": true,
+   "bounds": [
+    923,
+    2200,
+    1049,
+    2326
+   ]
+  },
+  {
+   "id": 16,
+   "text": "",
+   "desc": "Power menu",
+   "cls": "ImageView",
+   "viewId": "com.android.systemui:id/icon",
+   "click": false,
+   "bounds": [
+    959,
+    2236,
+    1012,
+    2289
+   ]
+  },
+  {
+   "id": 17,
+   "text": "T-Mobile",
+   "desc": "",
+   "cls": "LinearLayout",
+   "viewId": "com.android.systemui:id/carrier1",
+   "click": true,
+   "bounds": [
+    884,
+    126,
+    1038,
+    252
+   ]
+  },
+  {
+   "id": 18,
+   "text": "T-Mobile",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "com.android.systemui:id/shade_carrier_text",
+   "click": false,
+   "bounds": [
+    884,
+    163,
+    1027,
+    214
+   ]
+  },
+  {
+   "id": 19,
+   "text": "2:35",
+   "desc": "2:35 PM",
+   "cls": "TextView",
+   "viewId": "com.android.systemui:id/clock",
+   "click": true,
+   "bounds": [
+    42,
+    27,
+    268,
+    315
+   ]
+  },
+  {
+   "id": 20,
+   "text": "Sat, Nov 28",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "com.android.systemui:id/date",
+   "click": false,
+   "bounds": [
+    42,
+    252,
+    232,
+    315
+   ]
+  },
+  {
+   "id": 21,
+   "text": "",
+   "desc": "Phone signal full.",
+   "cls": "FrameLayout",
+   "viewId": "com.android.systemui:id/mobile_combo",
+   "click": false,
+   "bounds": [
+    795,
+    254,
+    899,
+    312
+   ]
+  },
+  {
+   "id": 22,
+   "text": "",
+   "desc": "3G",
+   "cls": "ImageView",
+   "viewId": "com.android.systemui:id/mobile_type",
+   "click": false,
+   "bounds": [
+    795,
+    262,
+    860,
+    304
+   ]
+  },
+  {
+   "id": 23,
+   "text": "",
+   "desc": "Battery charging, 100 percent.",
+   "cls": "LinearLayout",
+   "viewId": "com.android.systemui:id/batteryRemainingIcon",
+   "click": false,
+   "bounds": [
+    915,
+    252,
+    1038,
+    315
+   ]
+  },
+  {
+   "id": 24,
+   "text": "100%",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "com.android.systemui:id/battery_percentage_view",
+   "click": false,
+   "bounds": [
+    935,
+    252,
+    1038,
+    315
+   ]
+  }
+ ],
+ "device": {
+  "wifiOn": false,
+  "wifiConnected": false,
+  "brand": "google",
+  "sdk": 34
+ },
+ "source": "real dump, Android 14 emulator (Pixel 6 image), 28 Nov"
+}

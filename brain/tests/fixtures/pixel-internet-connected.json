@@ -1,0 +1,68 @@
+{
+ "package": "com.android.settings",
+ "nodes": [
+  {
+   "id": 1,
+   "text": "Internet",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": false,
+   "bounds": [
+    40,
+    200,
+    600,
+    300
+   ]
+  },
+  {
+   "id": 3,
+   "text": "",
+   "desc": "",
+   "cls": "Switch",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    900,
+    400,
+    1040,
+    500
+   ],
+   "checked": true
+  },
+  {
+   "id": 4,
+   "text": "Sharma Home",
+   "desc": "",
+   "cls": "LinearLayout",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    0,
+    560,
+    1080,
+    700
+   ]
+  },
+  {
+   "id": 5,
+   "text": "Connected",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": false,
+   "bounds": [
+    160,
+    640,
+    400,
+    690
+   ]
+  }
+ ],
+ "device": {
+  "wifiOn": true,
+  "wifiConnected": true,
+  "brand": "google"
+ },
+ "source": "hand-made from the Pixel/Samsung layouts; replace with a real dump from the phone"
+}

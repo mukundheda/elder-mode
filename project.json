@@ -1,0 +1,5 @@
+{
+  "name": "elder-mode",
+  "test": "cd brain && python3 -m unittest discover -s tests",
+  "note": "Brain tests run on saved screen dumps (hand-made Pixel/Samsung layouts plus real dumps from the phone): Ask to Task, Live reading validation, payment guard, done from the phone's own Wi-Fi state, Fixed lesson fallback, daily cap, HTTP round trip. The Android app is built with ./gradlew assembleDebug and checked on a phone; it has no unit tests."
+}

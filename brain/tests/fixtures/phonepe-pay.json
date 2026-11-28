@@ -1,0 +1,39 @@
+{
+ "package": "com.phonepe.app",
+ "nodes": [
+  {
+   "id": 1,
+   "text": "Pay ₹500",
+   "desc": "",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    100,
+    1800,
+    980,
+    1950
+   ]
+  },
+  {
+   "id": 2,
+   "text": "Enter UPI PIN",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": false,
+   "bounds": [
+    100,
+    800,
+    980,
+    900
+   ]
+  }
+ ],
+ "device": {
+  "wifiOn": true,
+  "wifiConnected": true,
+  "brand": "google"
+ },
+ "source": "hand-made from the Pixel/Samsung layouts; replace with a real dump from the phone"
+}

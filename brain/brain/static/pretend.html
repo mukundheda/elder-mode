@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Helper: Pretend phone</title>
+<style>
+ body{font:18px/1.5 system-ui,sans-serif;margin:0;background:#FFF9F2;color:#1a1a1a}
+ main{max-width:1100px;margin:0 auto;padding:32px 20px;display:flex;gap:36px;flex-wrap:wrap;justify-content:center}
+ h1{font-size:34px;margin:0 0 4px} .sub{font-size:18px;color:#5c4a3a;margin:0 0 18px}
+ .side{flex:1 1 340px;max-width:460px}
+ .card{background:#fff;border:2px solid #f3d9c2;border-radius:18px;padding:16px 20px;margin:0 0 16px}
+ .btn{background:#E8590C;color:#fff;border:0;font-weight:600;padding:12px 20px;border-radius:999px;font-size:18px;cursor:pointer}
+ #ask{font:17px system-ui;padding:10px 12px;border:2px solid #f3d9c2;border-radius:12px;width:100%;box-sizing:border-box;margin:6px 0 10px}
+ a{color:#b4440a} .small{font-size:15px;color:#5c4a3a}
+ #log{font-size:15px;margin:0;padding-left:20px} #log li{margin:4px 0}
+ /* the phone */
+ .phone{--w:340px;width:var(--w);flex:0 0 auto;background:#111;border-radius:42px;padding:12px;box-shadow:0 10px 40px #0003}
+ .scr{position:relative;width:var(--w);height:calc(var(--w) * 2.222);background:#f6f7fb;border-radius:32px;overflow:hidden;font-family:system-ui}
+ .bar{position:absolute;left:0;right:0;top:0;height:28px;font-size:12px;display:flex;justify-content:space-between;padding:6px 20px;color:#333;box-sizing:border-box}
+ .n{position:absolute;box-sizing:border-box;display:flex;align-items:center;color:#1b1b1f;overflow:hidden;white-space:nowrap}
+ .n.click{cursor:pointer;padding-left:12px;align-items:flex-start;padding-top:5px;font-size:16px} .n.click:hover{background:#0000000d}
+ .n.title{font-size:22px;font-weight:600} .n.app{flex-direction:column;justify-content:center;align-items:center;font-size:11px;padding:0}
+ .n.app i{width:46px;height:46px;border-radius:50%;background:#dfe3f0;display:block;margin-bottom:4px;font-style:normal;line-height:46px;text-align:center;font-size:20px}
+ .sw{width:46px;height:26px;border-radius:13px;background:#c7c9d1;position:relative;margin:auto}
+ .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+ .sw.on{background:#3b5bdb} .sw.on::after{left:23px}
+ .nav{position:absolute;left:0;right:0;bottom:0;height:44px;display:flex;justify-content:center;gap:70px;align-items:center}
+ .nav button{background:none;border:0;font-size:20px;color:#555;cursor:pointer;width:44px;height:36px;border-radius:12px}
+ /* round 4 look (Mukund 28 Nov): edge handle at rest, soft bottom glow, one caption pill, spotlight with a bright halo */
+ .scr{--u:calc(var(--w) / 1008)}
+ .handle{position:absolute;left:calc(var(--u)*972);top:calc(var(--u)*540);width:calc(var(--u)*72);height:calc(var(--u)*200);border-radius:calc(var(--u)*36);
+   background:rgba(255,255,255,.26);border:calc(var(--u)*2) solid rgba(255,255,255,.38);backdrop-filter:blur(calc(var(--u)*20));box-shadow:0 0 0 1px rgba(0,0,0,.14),0 2px 10px rgba(0,0,0,.18);
+   padding:0;cursor:pointer;z-index:6;transition:left .7s,background .7s,opacity .6s}
+ .handle::before{content:"";position:absolute;inset:-14px -30px -14px -30px}   /* a bigger place to press than to see */
+ [data-s=listen] .handle,[data-s=think] .handle{left:calc(var(--u)*950);background:rgba(255,255,255,.5)}
+ [data-s=think] .handle{animation:hbreathe 3s ease-in-out infinite}
+ [data-s=step] .handle{opacity:.4}
+ @keyframes hbreathe{0%,100%{background:rgba(255,255,255,.5)}50%{background:rgba(255,255,255,.34)}}
+ .glow{position:absolute;left:-12%;right:-12%;bottom:calc(var(--u)*-160);height:calc(var(--u)*900);opacity:0;pointer-events:none;z-index:3;
+   filter:blur(calc(var(--u)*80));transform:translateY(35%);transition:opacity 1s,transform 1.2s}
+ .glow i{position:absolute;bottom:0;width:calc(var(--u)*620);height:calc(var(--u)*620);border-radius:50%;mix-blend-mode:screen}
+ .glow i:nth-child(1){left:2%;background:#3E78FF;animation:drift1 7s ease-in-out infinite}
+ .glow i:nth-child(2){left:26%;background:#8A5CFF;animation:drift2 8s ease-in-out infinite}
+ .glow i:nth-child(3){left:50%;background:#FF6FA8;animation:drift1 9s ease-in-out infinite reverse}
+ .glow i:nth-child(4){left:70%;background:#FFA85C;animation:drift2 7.5s ease-in-out infinite reverse}
+ [data-s=listen] .glow{opacity:.5;transform:none} [data-s=listen] .glow i{animation-duration:2.4s}
+ .busy .glow{opacity:.38;transform:translateY(14%)}
+ @keyframes drift1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(8%,-10%) scale(1.12)}}
+ @keyframes drift2{0%,100%{transform:translate(0,-6%) scale(1.08)}50%{transform:translate(-8%,6%) scale(.94)}}
+ .dim{position:absolute;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;z-index:4;transition:opacity .8s}
+ .dim.on{opacity:1}
+ .circle{position:absolute;pointer-events:none;z-index:5;border-radius:999px;
+   box-shadow:0 0 0 calc(var(--u)*5) rgba(255,255,255,.85),0 0 calc(var(--u)*40) calc(var(--u)*14) rgba(255,255,255,.6),0 0 calc(var(--u)*110) calc(var(--u)*30) rgba(255,255,255,.3);
+   animation:halopulse 3.2s ease-in-out infinite}
+ @keyframes halopulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.06);opacity:1}}
+ .cap{position:absolute;left:calc(var(--u)*48);right:calc(var(--u)*48);bottom:calc(var(--u)*150);display:none;justify-content:center;pointer-events:none;z-index:7}
+ .cap.top{bottom:auto;top:calc(var(--u)*110)}
+ .cap span{max-width:100%;padding:calc(var(--u)*34) calc(var(--u)*56);border-radius:calc(var(--u)*100);background:rgba(16,17,22,.66);
+   border:calc(var(--u)*2) solid rgba(255,255,255,.16);backdrop-filter:blur(calc(var(--u)*40)) saturate(1.3);color:#fff;
+   font-size:calc(var(--u)*54);font-weight:600;line-height:1.3;white-space:nowrap;text-align:center}
+ .cap span.two{white-space:normal;border-radius:calc(var(--u)*56)}
+ @media (prefers-reduced-motion:reduce){.scr *{animation:none!important;transition:none!important}}
+ @media (max-width:420px){.phone{--w:300px}}
+</style></head><body><main>
+<div class="side">
+ <h1>Pretend phone</h1>
+ <p class="sub">The Helper reads this phone's screen, circles the next button and says it in Hindi. Tap the circled button, as she would. The screens are copies of a real Pixel's Settings.</p>
+ <div class="card">
+  <label for="ask"><b>Her Ask</b> (what she says after pressing मदद)</label>
+  <input id="ask" value="Wi-Fi kaise chalu karu?">
+  <button class="btn" id="go">मदद दबाइए</button>
+  <p class="small">Mid-Task, ask anything (for example "yeh kya hai?"): the Helper answers, then carries on.</p>
+ </div>
+ <div class="card"><b>Steps</b> <span class="small">(seconds the Brain took)</span><ol id="log"></ol>
+  <p class="small"><a href="#" id="reset">Start again</a> · <a href="/">Main screen</a></p></div>
+</div>
+<div class="phone"><div class="scr" id="scr"></div></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let data, cur, hist = [], session = null, step = null, wrongTap = null, audio = null, busy = false;
+let gen = 0, sayGen = 0;   // a reply or a voice for an older screen is dropped, never shown or played
+const W = () => $('scr').clientWidth / 1080;   // screens are 1080 px wide
+
+function nodes(s){ return s.nodes || [] }
+function label(n){ return n.text || n.desc || '' }
+function draw(){
+  const s = data.screens[cur], k = W(), scr = $('scr');
+  scr.innerHTML = '<div class="bar"><span>10:30</span><span>▲ ▮▮▮ 100%</span></div>';
+  const home = cur === 'pixel-home';
+  for (const n of nodes(s)) {
+    const [l,t,r,b] = n.bounds, el = document.createElement('div');
+    el.className = 'n' + (n.click ? ' click' : '') + (home && n.click ? ' app' : '') + (!n.click && t < 320 ? ' title' : '');
+    Object.assign(el.style, {left: l*k+'px', top: t*k+'px', width: (r-l)*k+'px', height: (b-t)*k+'px'});
+    if ('checked' in n && !label(n)) el.innerHTML = `<span class="sw ${n.checked ? 'on' : ''}"></span>`;
+    else if (home && n.click) el.innerHTML = `<i>${label(n)[0]}</i>${label(n)}`;
+    else el.textContent = label(n);
+    if (!n.click && t >= 320) { el.style.fontSize = '12px'; el.style.color = '#5f6368'; }
+    if (n.click) el.onclick = () => tap(n);
+    scr.appendChild(el);
+  }
+  scr.insertAdjacentHTML('beforeend', `<div class="nav"><button id="back" aria-label="Back">◁</button><button id="home" aria-label="Home">○</button></div>
+    <div class="glow"><i></i><i></i><i></i><i></i></div><div class="dim" id="dim"></div>
+    <div class="cap" id="cap"><span></span></div><button class="handle" id="help" aria-label="Help"></button>`);
+  look();
+  $('back').onclick = () => { if (hist.length) { cur = hist.pop(); moved(null); } };
+  $('home').onclick = () => { if (cur !== 'pixel-home') { hist = []; cur = 'pixel-home'; moved(null); } };
+  $('help').onclick = help;
+  if (step) show(step);
+}
+// The Circle is a spotlight: the screen dims to about 60%, the target stays lit and gets a soft white halo.
+function circleAt(b){
+  const k = W(), c = document.createElement('div'); c.className = 'circle';
+  const w = (b[2]-b[0])*k, h = (b[3]-b[1])*k, pad = 6;
+  Object.assign(c.style, {left: (b[0]*k-pad)+'px', top: (b[1]*k-pad)+'px', width: (w+2*pad)+'px', height: (h+2*pad)+'px'});
+  $('scr').appendChild(c);
+  const cx = (b[0]+b[2])/2*k, cy = (b[1]+b[3])/2*k, rx = w*0.72+18, ry = h*0.72+18;
+  const m = `radial-gradient(ellipse ${rx}px ${ry}px at ${cx}px ${cy}px, transparent 0 62%, #000 100%)`;
+  const d = $('dim'); d.style.maskImage = m; d.style.webkitMaskImage = m; d.classList.add('on');
+}
+// rest, think (the glow rises, the handle breathes) or step (spotlight)
+function look(){
+  const s = busy ? 'think' : ($('scr').querySelector('.circle') ? 'step' : 'rest');
+  $('scr').dataset.s = s; $('scr').classList.toggle('busy', busy);   // the glow and the spotlight can show together, as on the phone
+}
+function show(st){
+  $('scr').querySelectorAll('.circle').forEach(c => c.remove()); $('dim').classList.remove('on');
+  if (st.kind === 'tap' && st.bounds) circleAt(st.bounds);
+  if (st.kind === 'home' || st.kind === 'back') { const b = $(st.kind).getBoundingClientRect(), s = $('scr').getBoundingClientRect(), k = W();
+    circleAt([(b.left-s.left)/k, (b.top-s.top)/k, (b.right-s.left)/k, (b.bottom-s.top)/k]); }
+  look();
+}
+// One line in the pill. Too long: the last sentence (what to do now; she hears the whole line), then a slightly
+// smaller size, then two lines. Words are never cut off.
+function caption(text, top, trim){
+  const c = $('cap'), sp = c.querySelector('span'); c.style.display = text ? 'flex' : 'none'; c.classList.toggle('top', !!top);
+  sp.style.fontSize = ''; sp.classList.remove('two'); sp.textContent = text; if (!text) return;
+  const fits = () => sp.scrollWidth <= sp.clientWidth + 1;
+  if (trim && !fits()) { const parts = text.split(/(?<=[।?!.])\s+/).filter(Boolean); if (parts.length > 1) sp.textContent = parts[parts.length - 1]; }
+  const base = parseFloat(getComputedStyle(sp).fontSize);
+  for (let f = base; !fits() && f > base * 0.86; f -= 1) sp.style.fontSize = f + 'px';
+  if (!fits()) { sp.style.fontSize = ''; sp.classList.add('two'); }
+}
+// The pill sits above the gesture bar, or at the top when the target is down there.
+function capTop(b){ return !!b && b[3] > 2400 * 0.74; }   // same rule as the phone
+let calls = 0;
+function think(on){ calls += on ? 1 : -1; busy = calls > 0; look(); }   // the glow stays up while any call is out
+
+async function say(text){
+  const mine = ++sayGen;
+  if (audio) { audio.pause(); audio = null; } speechSynthesis.cancel();
+  try {
+    const r = await fetch('/speak', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text})});
+    if (mine !== sayGen) return;   // a newer line started while this one was fetched
+    if (r.status === 200) { const b = await r.blob(); if (mine !== sayGen) return;
+      audio = new Audio(URL.createObjectURL(b)); await audio.play(); return; }
+  } catch (e) {}
+  if (mine !== sayGen) return;
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'hi-IN'; u.rate = 0.9; speechSynthesis.speak(u);   // the browser's own voice
+}
+async function post(path, body){
+  think(true);
+  try { const r = await fetch(path, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)}); return await r.json(); }
+  finally { think(false); }
+}
+function reply(r){
+  const st = r.step; let last = '';
+  if (r.say) { caption(r.say, capTop(st && st.bounds) || ['home', 'back'].includes(st && st.kind), !!st && ['tap', 'home', 'back', 'swipe_down', 'scroll'].includes(st.kind));
+    if (r.say !== reply.last) say(r.say); reply.last = r.say; }
+  if (r.seconds !== undefined || (st && st.kind)) {
+    const li = document.createElement('li'); li.textContent = `${st ? st.kind : 'talk'}${st && st.source ? ' (' + st.source + ')' : ''}: ${r.seconds ?? 0} s`;
+    $('log').appendChild(li);
+  }
+  if (!st) { session = null; step = null; show({kind: 'none'}); return; }
+  if (st.kind === 'resume') { show(step || {}); return; }
+  step = st; show(st);
+  if (st.done || st.kind === 'stop') { session = null; step = null; setTimeout(() => show({kind: 'none'}), 200); }
+  else if (['wait', 'swipe_down', 'scroll'].includes(st.kind)) setTimeout(() => session && moved(null), 4000);
+}
+async function help(){
+  const ask = $('ask').value.trim(); if (!ask || busy) return;
+  const body = {ask, listener: 'maa', screen: data.screens[cur]}; if (session) body.session = session;
+  const mine = ++gen, r = await post('/ask', body); if (mine !== gen) return;
+  if (r.session) session = r.session; reply(r);
+}
+function tap(n){
+  const to = (data.next[cur] || {})[n.id];
+  if (to) { hist.push(cur); cur = to; }
+  moved(n.bounds);
+}
+async function moved(tapped){
+  step = null; draw();   // her tap or a new screen: the old Circle points at nothing now
+  const mine = ++gen;
+  if (!session) return;
+  const body = {session, screen: data.screens[cur]}; if (tapped) body.tapped = tapped;
+  const r = await post('/step', body);
+  if (mine !== gen) return;   // she tapped again (or started again) while this one was thinking
+  if (r.error) { session = null; step = null; draw(); return; }
+  reply(r);
+}
+$('go').onclick = help;
+$('reset').onclick = e => { e.preventDefault(); gen++; sayGen++; if (audio) audio.pause(); speechSynthesis.cancel(); session = null; step = null; hist = []; cur = data.start; $('log').innerHTML = ''; reply.last = ''; draw(); caption(''); };
+addEventListener('resize', draw);
+fetch('/static/pretend/screens.json').then(r => r.json()).then(d => { data = d; cur = d.start; draw(); });
+</script></body></html>

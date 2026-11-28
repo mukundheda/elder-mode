@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Helper: what it could not do</title>
+<style>
+  :root { --ink:#16181d; --mute:#5b616e; --line:#e3e5ea; --bg:#f7f7f5; --bar:#1f8c4c; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:760px; margin:0 auto; padding:32px 20px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; } h2 { font-size:18px; margin:32px 0 8px; }
+  p.lede { color:var(--mute); margin:0 0 8px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:13px; color:var(--mute); font-weight:600; background:#fafafa; }
+  td.n { width:120px; } .bar { height:8px; background:var(--bar); border-radius:4px; margin-top:6px; }
+  .empty { color:var(--mute); padding:14px; background:#fff; border:1px dashed var(--line); border-radius:10px; }
+  .app { color:var(--mute); font-size:13px; }
+</style></head>
+<body><main>
+<h1>What the Helper could not do</h1>
+<p class="lede">Text only, from phones where she said yes at setup. Numbers, emails and names are taken out before anything is kept. The top of the first list is the next lesson to add.</p>
+<h2>Asks it cannot do yet, most asked first</h2><div id="cantdo"></div>
+<h2>Tasks she said did not work ("नहीं")</h2><div id="nahi"></div>
+<h2>Tasks that ended without getting there</h2><div id="failed"></div>
+<script>
+const TASKS = {wifi:"Wi-Fi", volume:"Volume", brightness:"Brightness", storage:"Clear storage", video_call:"WhatsApp video call", photo:"WhatsApp photo"};
+function el(t, a, ...kids) { const e = document.createElement(t); Object.assign(e, a || {}); kids.forEach(k => e.append(k)); return e; }
+function table(id, rows, cols) {
+  const box = document.getElementById(id);
+  if (!rows.length) { box.append(el("div", {className:"empty", textContent:"Nothing yet."})); return; }
+  const top = Math.max(...rows.map(r => r.count));
+  const t = el("table"), head = el("tr");
+  cols.forEach(c => head.append(el("th", {textContent:c[0]}))); head.append(el("th", {textContent:"Times"}));
+  t.append(head);
+  rows.forEach(r => {
+    const tr = el("tr");
+    cols.forEach(c => tr.append(el("td", {}, ...c[1](r))));
+    tr.append(el("td", {className:"n"}, String(r.count), el("div", {className:"bar", style:`width:${Math.round(100*r.count/top)}%`})));
+    t.append(tr);
+  });
+  box.append(t);
+}
+const key = new URLSearchParams(location.search).get("key");
+fetch("/feedback.json" + (key ? "?key=" + encodeURIComponent(key) : "")).then(r => r.json()).then(d => {
+  table("cantdo", d.cantdo || [], [["What she asked", r => [r.ask, ...(r.apps && r.apps.length ? [el("div", {className:"app", textContent:"in " + r.apps.join(", ")})] : [])]]]);
+  table("nahi", d.nahi || [], [["Task", r => [TASKS[r.task] || r.task]]]);
+  table("failed", d.failed || [], [["Task", r => [TASKS[r.task] || r.task]], ["Where it stopped (the Helper's last line)", r => [r.where || ""]]]);
+});
+</script>
+</main></body></html>

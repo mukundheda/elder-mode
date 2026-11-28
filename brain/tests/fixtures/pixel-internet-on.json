@@ -1,0 +1,110 @@
+{
+ "package": "com.android.settings",
+ "nodes": [
+  {
+   "id": 1,
+   "text": "Internet",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": false,
+   "bounds": [
+    40,
+    200,
+    600,
+    300
+   ]
+  },
+  {
+   "id": 2,
+   "text": "Wi‑Fi",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": false,
+   "bounds": [
+    60,
+    420,
+    400,
+    480
+   ]
+  },
+  {
+   "id": 3,
+   "text": "",
+   "desc": "",
+   "cls": "Switch",
+   "viewId": "android:id/switch_widget",
+   "click": true,
+   "bounds": [
+    900,
+    400,
+    1040,
+    500
+   ],
+   "checked": true
+  },
+  {
+   "id": 4,
+   "text": "Sharma Home",
+   "desc": "",
+   "cls": "LinearLayout",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    0,
+    560,
+    1080,
+    700
+   ]
+  },
+  {
+   "id": 5,
+   "text": "Saved",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": false,
+   "bounds": [
+    160,
+    640,
+    400,
+    690
+   ]
+  },
+  {
+   "id": 6,
+   "text": "JioFiber-5G",
+   "desc": "",
+   "cls": "LinearLayout",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    0,
+    720,
+    1080,
+    860
+   ]
+  },
+  {
+   "id": 7,
+   "text": "Add network",
+   "desc": "",
+   "cls": "TextView",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    0,
+    900,
+    1080,
+    1000
+   ]
+  }
+ ],
+ "device": {
+  "wifiOn": true,
+  "wifiConnected": false,
+  "brand": "google"
+ },
+ "source": "hand-made from the Pixel/Samsung layouts; replace with a real dump from the phone"
+}

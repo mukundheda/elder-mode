@@ -1,0 +1,15 @@
+services:
+  brain:
+    build: ./brain
+    ports: ["8787:8787"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      BRAIN_DATA: /data
+      APK_PATH: /release/helper.apk
+    volumes:
+      - ./release:/release:ro
+      - brain-data:/data
+volumes:
+  brain-data:

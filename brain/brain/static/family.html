@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Helper: help on her screen</title>
+<style>
+  :root { --ink:#16181d; --mute:#5b616e; --line:#e3e5ea; --go:#1f8c4c; --stop:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:#f4f4f1; }
+  main { max-width:980px; margin:0 auto; padding:20px; display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:24px; align-items:start; }
+  @media (max-width:760px) { main { grid-template-columns:1fr; } }
+  h1 { font-size:22px; margin:0 0 4px; } p { margin:6px 0; } .mute { color:var(--mute); font-size:14px; }
+  .phone { position:relative; margin:0 auto; width:min(380px,100%); aspect-ratio:9/20; background:#111; border-radius:28px;
+           padding:10px; box-shadow:0 10px 30px rgba(0,0,0,.18); }
+  .screen { position:relative; width:100%; height:100%; border-radius:20px; overflow:hidden; background:#222; display:grid; place-items:center; }
+  .screen img { width:100%; height:100%; object-fit:contain; cursor:crosshair; display:none; }
+  .screen .msg { color:#ddd; text-align:center; padding:24px; font-size:15px; }
+  .ring { position:absolute; width:76px; height:76px; margin:-38px 0 0 -38px; border:4px solid #fff; border-radius:50%;
+          box-shadow:0 0 0 4px rgba(31,140,76,.7), 0 0 24px rgba(255,255,255,.8); pointer-events:none; display:none; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; }
+  label { display:block; font-size:14px; color:var(--mute); margin-bottom:4px; }
+  input { width:100%; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; margin-bottom:12px; }
+  button { width:100%; font:inherit; font-weight:600; padding:12px; border:0; border-radius:10px; color:#fff; background:var(--go); cursor:pointer; }
+  button.stop { background:var(--stop); margin-top:10px; } button:disabled { opacity:.45; cursor:default; }
+  .state { font-weight:600; margin:12px 0 0; }
+</style></head>
+<body><main>
+  <div class="phone"><div class="screen" id="screen">
+    <div class="msg" id="msg">Her screen shows here once she says yes on her phone.</div>
+    <img id="img" alt="Her phone screen"><div class="ring" id="ring"></div>
+  </div></div>
+  <div class="panel">
+    <h1>Help on her screen</h1>
+    <p class="mute">You see her screen about once a second. Click where she should press: her phone draws the Circle there and she taps it. She says yes every time, and she can stop it with one tap.</p>
+    <label for="name">Your name, as she knows you</label>
+    <input id="name" placeholder="Rahul" maxlength="30">
+    <button id="ask">Ask to see her screen</button>
+    <button id="end" class="stop" disabled>Stop</button>
+    <p class="state" id="state"></p>
+  </div>
+</main>
+<script>
+const q = new URLSearchParams(location.search), d = q.get("d") || "", k = q.get("k") || "";
+const $ = id => document.getElementById(id);
+const nameBox = $("name"); nameBox.value = localStorage.getItem("helperName") || "";
+const post = (path, body) => fetch(path, {method:"POST", headers:{"content-type":"application/json"},
+  body: JSON.stringify({d, k, ...body})}).then(r => r.json().then(j => ({code:r.status, ...j})));
+const SAY = {idle:"Not connected.", asking:"Waiting for her yes on her phone…", live:"Connected. Click where she should press.",
+  declined:"She said no this time.", ended:"The share has ended."};
+let state = "idle", lastFrame = 0;
+$("ask").onclick = () => { localStorage.setItem("helperName", nameBox.value.trim());
+  post("/family/request", {name: nameBox.value.trim()}).then(r => { if (r.code !== 200) $("state").textContent = r.error || "Could not reach her phone."; tick(); }); };
+$("end").onclick = () => post("/family/end", {by:"son"}).then(tick);
+$("img").onclick = e => {
+  const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  post("/family/point", {x, y}).then(res => { if (res.code === 200) { const ring = $("ring");
+    ring.style.left = (e.clientX - $("screen").getBoundingClientRect().left) + "px";
+    ring.style.top = (e.clientY - $("screen").getBoundingClientRect().top) + "px"; ring.style.display = "block";
+    setTimeout(() => ring.style.display = "none", 2500); } });
+};
+function tick() {
+  post("/family/status", {}).then(s => {
+    if (s.code === 404) { $("state").textContent = "This link is not active yet: open the Helper app on her phone once."; return; }
+    if (s.code !== 200) { $("state").textContent = s.error || "Link not valid."; return; }
+    state = s.state;
+    $("state").textContent = s.paused ? ({payment:"Paused: she is on a payment screen, so it is not shown.", password:"Paused: she is typing a password, so it is not shown.", locked:"Paused: her phone is locked or the screen is off."}[s.paused] || "Paused.") : (SAY[state] || state);
+    $("ask").disabled = state === "asking" || state === "live";
+    $("end").disabled = !(state === "asking" || state === "live");
+    const img = $("img"), live = state === "live" && s.has_frame && !s.paused;
+    if (live && Date.now() - lastFrame > 900) { lastFrame = Date.now();
+      const n = new Image(); n.onload = () => { img.src = n.src; img.style.display = "block"; $("msg").style.display = "none"; };
+      n.src = "/family/frame.jpg?d=" + encodeURIComponent(d) + "&k=" + encodeURIComponent(k) + "&t=" + Date.now(); }
+    if (!live) { img.style.display = "none"; $("msg").style.display = "block";
+      $("msg").textContent = s.paused ? "Paused on a private screen." : "Her screen shows here once she says yes on her phone."; }
+  }).catch(() => { $("state").textContent = "The Brain is not reachable."; });
+}
+if (!d || !k) $("state").textContent = "Open the link from the Helper app on her phone (it carries her phone's code).";
+else { tick(); setInterval(tick, 1000); }
+</script>
+</body></html>

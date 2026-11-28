@@ -1,0 +1,19 @@
+plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
+android {
+    namespace = "app.eldermode"
+    compileSdk = 34
+    defaultConfig {
+        applicationId = "app.eldermode"
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 1
+        versionName = "0.1"
+        // Where the Brain lives. 127.0.0.1 works over USB with `adb reverse tcp:8787 tcp:8787`,
+        // which keeps working while Wi-Fi is off (the Wi-Fi Task turns it off on purpose).
+        buildConfigField("String", "BRAIN_URL", "\"${System.getenv("BRAIN_URL") ?: "http://127.0.0.1:8787"}\"")
+    }
+    buildFeatures { buildConfig = true }
+    buildTypes { release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("debug") } }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = "17" }
+}
