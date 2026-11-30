@@ -17,3 +17,9 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }
+// Build 11 (Codex round 4): the privacy rules get real unit tests on the JVM. org.json here is the real library
+// (Android's own is a stub in unit tests), so the same JSON code runs in the test as on the phone.
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+}

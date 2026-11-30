@@ -60,8 +60,10 @@ def wifi(scr, history):
         if _is(n, ["internet", "इंटरनेट"]):
             return _tap(n, "अब Internet पर दबाइए।")
     for n in _clickable(scr):
-        if _is(n, NETWORK_MENU):
-            return _tap(n, f"अब \"{label(n)}\" पर दबाइए।")
+        # Android 14 joins the row's second line into the label: "Network & internet Mobile, Wi-Fi, hotspot"
+        if _is(n, NETWORK_MENU) or norm(label(n)).startswith(tuple(w + " " for w in NETWORK_MENU)):
+            w = next((w for w in NETWORK_MENU if norm(label(n)).startswith(w)), "")
+            return _tap(n, f"अब \"{label(n).strip()[:len(w)] or label(n)}\" पर दबाइए।")
     for n in _clickable(scr):
         if _is(n, SETTINGS):
             return _tap(n, "सेटिंग्स खोलते हैं। गोले वाले बटन को दबाइए।")

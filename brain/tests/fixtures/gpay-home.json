@@ -1,0 +1,404 @@
+{
+ "package": "com.google.android.apps.nbu.paisa.user",
+ "nodes": [
+  {
+   "id": 8,
+   "text": "",
+   "desc": "Scan QR",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    358,
+    1866,
+    650,
+    1992
+   ]
+  },
+  {
+   "id": 9,
+   "text": "",
+   "desc": "Pay anyone on UPI, Pay friends and merchants, Pay by name or phone number",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    54,
+    122,
+    855,
+    230
+   ]
+  },
+  {
+   "id": 12,
+   "text": "",
+   "desc": "Scan any\nQR code",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    27,
+    637,
+    218,
+    889
+   ]
+  },
+  {
+   "id": 13,
+   "text": "",
+   "desc": "Pay\nanyone",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    281,
+    637,
+    473,
+    889
+   ]
+  },
+  {
+   "id": 14,
+   "text": "",
+   "desc": "Bank\ntransfer",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    536,
+    637,
+    727,
+    889
+   ]
+  },
+  {
+   "id": 15,
+   "text": "",
+   "desc": "Mobile\nrecharge",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    790,
+    637,
+    981,
+    889
+   ]
+  },
+  {
+   "id": 16,
+   "text": "",
+   "desc": "Bank balance\nCheck",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    54,
+    934,
+    387,
+    1056
+   ]
+  },
+  {
+   "id": 17,
+   "text": "",
+   "desc": "Transactions\nSee all",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    405,
+    934,
+    728,
+    1056
+   ]
+  },
+  {
+   "id": 18,
+   "text": "",
+   "desc": "UPI Lite\nActivate",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    746,
+    934,
+    1008,
+    1056
+   ]
+  },
+  {
+   "id": 19,
+   "text": "",
+   "desc": "Send money",
+   "cls": "View",
+   "viewId": "",
+   "click": false,
+   "bounds": [
+    0,
+    1092,
+    1008,
+    1218
+   ]
+  },
+  {
+   "id": 20,
+   "text": "",
+   "desc": "Chai Corner",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    27,
+    1218,
+    218,
+    1470
+   ]
+  },
+  {
+   "id": 21,
+   "text": "",
+   "desc": "Pune",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    281,
+    1218,
+    473,
+    1470
+   ]
+  },
+  {
+   "id": 22,
+   "text": "",
+   "desc": "Green Park",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    536,
+    1218,
+    727,
+    1470
+   ]
+  },
+  {
+   "id": 23,
+   "text": "",
+   "desc": "Suresh Patil",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    790,
+    1218,
+    981,
+    1470
+   ]
+  },
+  {
+   "id": 24,
+   "text": "",
+   "desc": "Ramesh Kumar",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    27,
+    1488,
+    218,
+    1740
+   ]
+  },
+  {
+   "id": 25,
+   "text": "",
+   "desc": "Geeta Sharma",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    281,
+    1488,
+    473,
+    1740
+   ]
+  },
+  {
+   "id": 26,
+   "text": "",
+   "desc": "Mohan Lal , has unread messages",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    536,
+    1488,
+    727,
+    1740
+   ]
+  },
+  {
+   "id": 27,
+   "text": "",
+   "desc": "More",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    790,
+    1488,
+    981,
+    1740
+   ]
+  },
+  {
+   "id": 28,
+   "text": "",
+   "desc": "Bills & recharges",
+   "cls": "View",
+   "viewId": "",
+   "click": false,
+   "bounds": [
+    0,
+    1776,
+    753,
+    1902
+   ]
+  },
+  {
+   "id": 29,
+   "text": "",
+   "desc": "Manage",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    771,
+    1785,
+    954,
+    1893
+   ]
+  },
+  {
+   "id": 30,
+   "text": "",
+   "desc": "Airtel Prepaid",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    27,
+    1902,
+    218,
+    2028
+   ]
+  },
+  {
+   "id": 31,
+   "text": "",
+   "desc": "Google Play recharge code",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    281,
+    1902,
+    473,
+    2028
+   ]
+  },
+  {
+   "id": 32,
+   "text": "",
+   "desc": "Mobile recharge",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    536,
+    1902,
+    727,
+    2028
+   ]
+  },
+  {
+   "id": 33,
+   "text": "",
+   "desc": "DTH / Cable TV",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    790,
+    1902,
+    981,
+    2028
+   ]
+  },
+  {
+   "id": 34,
+   "text": "",
+   "desc": "Home\nTab 1 of 4",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    0,
+    2028,
+    252,
+    2190
+   ]
+  },
+  {
+   "id": 35,
+   "text": "",
+   "desc": "Money\nTab 2 of 4",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    252,
+    2028,
+    504,
+    2190
+   ]
+  },
+  {
+   "id": 36,
+   "text": "",
+   "desc": "New\nDiscover\nTab 3 of 4",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    504,
+    2028,
+    756,
+    2190
+   ]
+  },
+  {
+   "id": 37,
+   "text": "",
+   "desc": "You\nTab 4 of 4",
+   "cls": "Button",
+   "viewId": "",
+   "click": true,
+   "bounds": [
+    756,
+    2028,
+    1008,
+    2190
+   ]
+  }
+ ],
+ "device": {
+  "wifiOn": true,
+  "wifiConnected": true,
+  "internet": true,
+  "brand": "google",
+  "sdk": 37
+ }
+}

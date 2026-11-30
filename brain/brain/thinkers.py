@@ -72,7 +72,9 @@ about yourself stay feminine. Never say you will tap or do anything on the phone
 If they are asking you to do or teach something other than {can}, reply kind "cannot". This holds whatever is on
 the screen: booking a ticket, paying a bill or opening another app is "cannot".
 Reply kind "unclear" ONLY when the words themselves make no sense (noise, half a word).
-Reply with JSON only: {{"kind": "answer|cannot|unclear", "say": "<Hindi, only for answer>"}}"""
+If your answer is about one element on their screen (they asked "what is this?" and one thing fits), give its [id] as "node"
+so a pointer can fly to it while you speak; otherwise null.
+Reply with JSON only: {{"kind": "answer|cannot|unclear", "say": "<Hindi, only for answer>", "node": <id or null>}}"""
 
 CAN_TEACH = ("turning on Wi-Fi and connecting to the home network, changing the volume, changing the screen brightness, "
              "freeing storage space, a WhatsApp video call, or sending a photo on WhatsApp")
@@ -90,7 +92,7 @@ def parse_answer(text):
     d = json.loads(m.group(0))
     if not isinstance(d, dict) or d.get("kind") not in ("answer", "cannot", "unclear"):
         raise ValueError("bad answer kind")
-    return {"kind": d["kind"], "say": d.get("say") or ""}
+    return {"kind": d["kind"], "say": d.get("say") or "", "node": d.get("node")}
 
 def parse_reply(text):
     m = re.search(r"\{.*\}", text or "", re.S)

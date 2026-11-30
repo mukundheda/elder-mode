@@ -3,7 +3,12 @@
 Parents over 60 call their children for every phone problem. Helper puts a big **मदद** (Help) button over every app.
 She taps it and asks in Hindi, "Wi-Fi kaise chalu karu?". The Helper reads her screen as it is right now, draws a
 Circle around the one button she should tap next, says it in Hindi, and waits for her tap. It never taps for her,
-so she learns to do it herself. It stops on any payment screen.
+so she learns to do it herself. It stops on any payment screen, except inside the money Task (below), where it
+points and she presses.
+
+What it teaches today: Wi-Fi, volume, screen brightness, freeing phone storage, a WhatsApp video call, sending a photo
+on WhatsApp, sending money to a person on Google Pay (UPI), checking whether a message is a scam, and opening her
+Aadhaar card in DigiLocker.
 
 ## Run it
 
@@ -11,7 +16,15 @@ so she learns to do it herself. It stops on any payment screen.
 
 Open http://localhost:8787. The main screen has a QR code that installs the app on an Android phone, the
 install walkthrough (unknown sources, Allow restricted settings), and the **Pretend phone** at /pretend: a phone on
-the page with a real Pixel's Settings screens, where the Helper plays the Wi-Fi Task with Circles and Hindi voice.
+the page with a real Pixel's Settings screens, where the Helper plays its Tasks with the guide, Circles and Hindi voice.
+"Pretend Pay" on its home screen is a practice UPI app with pretend money: tap the chip "रमेश को 100 रुपये भेजने हैं"
+and answer हाँ to walk the whole payment. "Pretend Locker" is a practice DigiLocker with a sample document only (no
+number, no name): tap the chip "मुझे आधार कार्ड डाउनलोड करना है" and follow the Circle to the sample Aadhaar.
+"Pretend Messages" holds two made-up messages: open one, then tap the chip "यह मैसेज असली है?" to hear whether it
+shows the signs of a scam.
+
+Inside docker the Brain cannot see your computer's Wi-Fi address, so the QR code shows a docker address. Set
+`PUBLIC_URL=http://<your computer's Wi-Fi address>:8787` in `.env` when a phone should install from the QR code.
 
 The same command runs the Brain anywhere (a laptop or a server): `docker compose up`. The main screen needs no keys: with no key set, the Brain uses the Fixed lesson
 (written Steps that match button labels, not screen positions). Add your own `ANTHROPIC_API_KEY` in `.env`
@@ -37,6 +50,28 @@ The same command runs the Brain anywhere (a laptop or a server): `docker compose
   lines it returned, never other text. No key, a failure, or the setting "फ़ोन की आवाज़" in the app: the phone's own voice.
 - A question about a thing ("यह Wi-Fi क्या होता है?") outside a Task is answered; it does not start the Task.
 - Thinkers: `claude` (the Claude Code CLI), `anthropic` (your API key), `lesson` (no AI). A daily cap limits AI calls.
+- The guide: a small warm "jugnu" (firefly) with eyes flies to the button, lands with a ring, talks while pointing,
+  shuts its eyes on a PIN screen, and hops when the Task is done. The setting "सिर्फ़ गोला" shows only the ring.
+- The DigiLocker Task ("मुझे आधार कार्ड डाउनलोड करना है"): fixed Steps, no model. Helper points at Sign In, the
+  number box, the OTP box, Issued Documents and her Aadhaar; she types the mobile number, the OTP and the PIN herself.
+  Done only when the Aadhaar document itself is open. Helper never reads, says, stores or sends an OTP, an Aadhaar
+  number, a PIN or what the document says: the phone masks every digit run in DigiLocker, the Brain says only fixed
+  lines there, never sends a DigiLocker screen to the model and never saves one, and no picture of DigiLocker ever
+  leaves the phone (no family screen share, no WhatsApp share).
+- Numbers on her screen: inside a UPI app, a message app, and on the lock screen and notification shade, any run of 4
+  or more digits (an OTP, a phone or account number) is masked on the phone before the screen is sent; inside
+  DigiLocker every digit is.
+- During a Task she can say "रहने दो" (stop), "फिर से बताओ" (say the last Step again), or ask for another Task.
+- The money Task (send money to a person on Google Pay). Helper points, she presses; it never presses Pay, never
+  reads or hears the PIN. Pay is pointed at only after two yeses from her: to the person's name as the app shows it,
+  and to the name and amount read back. Only a clear हाँ counts as yes for money. Phone and account numbers are
+  never spoken or logged. Done only when the app shows the payment went through.
+- Google Pay hides its amount, bank and PIN screens from accessibility apps, and blocks a payment while an
+  unverified accessibility app (Helper, installed outside the Play Store) is on. So on the person's page, after the
+  two yeses, Helper tells her the rest in one go and asks her to pause it: hold both volume keys for three seconds,
+  press Pay, type the amount, enter the PIN, then hold both volume keys again. Helper comes back to the same Task and
+  says done when it sees the new "Paid" message. The volume-key shortcut is set up once per phone, by hand
+  (Settings > Accessibility > Helper > Helper shortcut).
 
 ## Phone setup
 
@@ -47,6 +82,8 @@ The same command runs the Brain anywhere (a laptop or a server): `docker compose
    working while Wi-Fi is off, which the Wi-Fi Task needs.
 
 A typed Ask for testing (debug build only): `adb shell am broadcast -a app.eldermode.ASK --es ask "wifi chalu karo" -n app.eldermode/.AskReceiver`
+(debug build only, same receiver: `--ez dump true` saves the screen it reads, `--ez demo true` flies the guide,
+`--es brain <url>` sets the Brain address).
 
 ## Tests
 

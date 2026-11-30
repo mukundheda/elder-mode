@@ -1,13 +1,11 @@
 package app.eldermode
 
-import android.accessibilityservice.AccessibilityService
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Build
 import android.os.PowerManager
 import android.util.Base64
 import android.util.Log
-import android.view.Display
 import android.view.accessibility.AccessibilityNodeInfo
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -67,7 +65,7 @@ class Family(private val svc: HelperService, private val overlay: Overlay, priva
 
     /** Her yes, every time: a plain question and two big buttons. Never on a payment screen. */
     private fun ask(who: String) {
-        if (ScreenReader.isPayment(ScreenReader.dump(svc))) { answer(false); return }
+        if (ScreenReader.isPrivate(ScreenReader.dump(svc))) { answer(false); return }
         state = "asking"; name = who; val asking = ++asks
         svc.clearShare()   // one set of big buttons at a time
         val q = "$who आपकी स्क्रीन देखकर मदद करना चाहते हैं। देखने दें?"
@@ -113,7 +111,7 @@ class Family(private val svc: HelperService, private val overlay: Overlay, priva
         if (!svc.getSystemService(PowerManager::class.java).isInteractive ||
             svc.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) return "locked"
         val dump = ScreenReader.dump(svc)
-        if (ScreenReader.isPayment(dump)) return "payment"
+        if (ScreenReader.isPrivate(dump)) return "payment"
         val focus = runCatching { svc.rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull()
         if (focus?.isPassword == true) return "password"
         return null
@@ -126,21 +124,20 @@ class Family(private val svc: HelperService, private val overlay: Overlay, priva
             run { val r = post("/family/frame", JSONObject().put("paused", p ?: "payment")); main.post { after(r) } }
             return
         }
-        svc.takeScreenshot(Display.DEFAULT_DISPLAY, svc.mainExecutor, object : AccessibilityService.TakeScreenshotCallback {
-            override fun onSuccess(s: AccessibilityService.ScreenshotResult) {
-                val hw = Bitmap.wrapHardwareBuffer(s.hardwareBuffer, s.colorSpace)
-                val full = hw?.copy(Bitmap.Config.ARGB_8888, false); hw?.recycle(); s.hardwareBuffer.close()
-                if (full == null) { main.postDelayed(tick, 1000); return }
-                val w = full.width; val h = full.height
-                run {
-                    val small = Bitmap.createScaledBitmap(full, 540, (540f * h / w).toInt(), true); full.recycle()
-                    val out = ByteArrayOutputStream(); small.compress(Bitmap.CompressFormat.JPEG, 60, out); small.recycle()
-                    val r = post("/family/frame", JSONObject().put("jpg", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)).put("w", w).put("h", h))
-                    main.post { after(r) }
-                }
+        // Build 11: through Capture: paused() runs again once the picture is in hand, and a screen that changed
+        // meanwhile sends nothing this time round.
+        Capture.take(svc, { paused() != null }) { full, v ->
+            // She may have ended the share while the picture was checked: then nothing is sent.
+            if (stopped || state != "live") { full?.recycle(); return@take }
+            if (v != Capture.Verdict.SEND || full == null) { main.postDelayed(tick, if (v == Capture.Verdict.FAILED) 1000 else 300); return@take }
+            val w = full.width; val h = full.height
+            run {
+                val small = Bitmap.createScaledBitmap(full, 540, (540f * h / w).toInt(), true); full.recycle()
+                val out = ByteArrayOutputStream(); small.compress(Bitmap.CompressFormat.JPEG, 60, out); small.recycle()
+                val r = post("/family/frame", JSONObject().put("jpg", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)).put("w", w).put("h", h))
+                main.post { after(r) }
             }
-            override fun onFailure(code: Int) { Log.w(HelperService.TAG, "family screenshot failed $code"); main.postDelayed(tick, 1000) }
-        })
+        }
     }
 
     private fun after(r: JSONObject?) {

@@ -6,6 +6,19 @@ import re
 # Checked in this order: the first Task whose words appear wins. WhatsApp Tasks first, because "video" and "photo"
 # are the clearest words; Wi-Fi last, because "नेट" sits inside many words.
 TASKS = {
+    # Build 9: "is this message real?" is checked before everything: the message on her screen may name money or a photo.
+    "scam": ["asli hai", "असली है", "sach hai", "सच है", "fraud", "फ्रॉड", "scam", "स्कैम", "dhokha", "धोखा", "fake hai",
+             "nakli", "नकली", "message asli", "मैसेज असली"],
+    # Build 10: DigiLocker, "download my Aadhaar". Before money and photo: "aadhaar ki photo" is this Task.
+    "digilocker": ["digilocker", "digi locker", "डिजिलॉकर", "डिजीलॉकर", "डिजी लॉकर", "aadhaar download", "aadhar download",
+                   "आधार डाउनलोड", "आधार कार्ड डाउनलोड", "aadhaar card download", "aadhar card download", "aadhaar nikal", "aadhar nikal",
+                   "आधार निकाल", "aadhaar chahiye", "aadhar chahiye", "आधार चाहिए", "aadhaar card chahiye", "आधार कार्ड चाहिए",
+                   "aadhaar dikha", "aadhar dikha", "आधार दिखा", "aadhaar kholo", "aadhar kholo", "आधार खोल", "आधार कार्ड निकाल",
+                   "aadhaar ki copy", "aadhar ki copy", "आधार की कॉपी", "aadhaar ki photo", "आधार की फ़ोटो", "आधार की फोटो"],
+    # Build 8: money first, so "रमेश को 100 रुपये भेजने हैं" is never read as a photo or a call.
+    "upi": ["paise bhej", "paisa bhej", "pese bhej", "paise bhejne", "पैसे भेज", "पैसा भेज", "rupaye bhej", "rupay bhej", "rupees bhej",
+            "rupiye bhej", "रुपये भेज", "रुपए भेज", "रूपये भेज", "रुपया भेज", "upi", "यूपीआई", "google pay", "gpay", "phonepe",
+            "फोनपे", "फ़ोनपे", "paytm", "पेटीएम", "send money", "paise transfer", "पैसे ट्रांसफर", "money transfer"],
     "video_call": ["video call", "videocall", "video kol", "वीडियो कॉल", "वीडियो कोल", "विडियो कॉल", "वीडियो पर बात", "video pe baat"],
     "photo": ["photo", "foto", "फ़ोटो", "फोटो", "तस्वीर", "tasveer", "picture", "pic "],
     "storage": ["storage", "memory", "मेमोरी", "स्टोरेज", "space", "जगह", "jagah", "bhar gay", "भर गय", "phone full", "फ़ोन फुल", "फोन फुल"],
@@ -38,12 +51,40 @@ def is_what_is(ask):
     a = NOT_KNOWING.sub(" ", _norm(ask))
     return any(q in a for q in WHAT_IS) and not any(_starts_word(a, w) for w in DOING_WORDS)
 
+# Build 8: she can leave a Task ("रहने दो") and ask for the last Step again ("फिर से बताओ"). Both only when the Ask names
+# no Task: "wifi band karo" turns Wi-Fi off, "phir se wifi chalu karo" starts the Wi-Fi Task.
+ABANDON = ["rehne do", "rahne do", "रहने दो", "रहने दीजिए", "rehne dijiye", "chhodo", "chodo", "छोड़ो", "छोड़ दो", "छोड़िए",
+           "chhod do", "bas karo", "बस करो", "band karo", "बंद करो", "nahi karna", "नहीं करना", "stop", "cancel", "mat karo", "मत करो"]
+REPLAY = ["phir se", "fir se", "फिर से", "dobara", "दोबारा", "ek baar aur", "एक बार और", "samajh nahi aaya", "samajh nahin aaya",
+          "समझ नहीं आया", "repeat", "kya bola", "क्या बोला", "kya kaha", "क्या कहा"]
+
+# H3 (main's code read): app names count only as whole words ("cupid", "groupie" are not UPI). "phone pe" is gone:
+# in Hindi it means "on the phone".
+WHOLE_TASK_WORDS = {"upi", "gpay", "paytm", "phonepe"}
+
+def _has(a, w):
+    if w in WHOLE_TASK_WORDS:
+        return re.search(rf"(^|[^\wऀ-ॿ]){re.escape(w)}($|[^\wऀ-ॿ])", a) is not None
+    return w in a
+
+def _names_task(ask):
+    a = _norm(ask)
+    return any(_has(a, w) for words in TASKS.values() for w in words)
+
+def is_abandon(ask):
+    a = _norm(ask)
+    return any(w in a for w in ABANDON) and not _names_task(ask)
+
+def is_replay(ask):
+    a = _norm(ask)
+    return any(w in a for w in REPLAY) and not _names_task(ask) and not is_abandon(ask)
+
 def task_from_ask(ask):
     a = _norm(ask)
     if is_what_is(ask):
         return None
     for task_id, words in TASKS.items():
-        if any(w in a for w in words):
+        if any(_has(a, w) for w in words):
             return task_id
     return None
 

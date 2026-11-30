@@ -1,6 +1,6 @@
 """Choose the next Step. The thinker (Claude) does Live reading; this module enforces the rules
 the thinker is never trusted with: payment screens, made-up nodes, screen positions, and done."""
-from . import lesson, lines, screen
+from . import lesson, lines, private, screen
 
 KINDS = {"tap", "pick", "swipe_down", "scroll", "home", "back", "wait", "done"}
 
@@ -95,8 +95,10 @@ NOTHING_TO_CLEAN = ["nothing to remove", "aren't any older files", "no junk", "n
                     "हटाने के लिए कुछ नहीं", "कोई फ़ालतू फ़ाइल नहीं"]
 
 def next_step(task_id, ask, scr, history, thinker, allow_thinker=True, listener="maa", goal=None):
-    if screen.is_payment(scr):
+    if screen.is_money(scr):   # round 5: the shared money test (a UPI app or the phone's mark too), not words only
         return _out("stop", lines.PAYMENT, "guard")
+    if private.is_id(scr):   # decision 108(b): the Fixed lesson can quote a label (a name); the DigiLocker Task never comes here
+        return _out("home", lines.ID_HOME, "guard")
     if task_id == "storage" and not task_done(task_id, scr, goal) and any(m in screen.all_text(scr) for m in NOTHING_TO_CLEAN):
         return _out("stop", lines.STORAGE_NOTHING, "phone")
     done = task_done(task_id, scr, goal)
@@ -105,7 +107,8 @@ def next_step(task_id, ask, scr, history, thinker, allow_thinker=True, listener=
     live = None
     if allow_thinker:
         try:
-            live = thinker.next_step(task_id, ask, screen.compact(scr), history, lines.who(listener))
+            # Decision 104: the raw screen goes to the guard, which alone builds the model's text and refuses a private one.
+            live = private.guard(thinker).next_step(task_id, ask, scr, history, lines.who(listener))
         except Exception:
             live = None
     if live:

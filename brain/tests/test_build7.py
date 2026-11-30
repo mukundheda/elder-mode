@@ -85,11 +85,11 @@ class CannotLog(Base):
         self.assertEqual(self.rows(), [])
     def test_numbers_and_emails_are_taken_out(self):
         self.th.ans = {"kind": "cannot"}
-        self.ask("9876543210 pe paise bhejo aur ram@gmail.com pe mail karo, otp 4521", consent=True)
+        self.ask("9876543210 ka bill bharo aur ram@gmail.com pe mail karo, otp 4521", consent=True)
         a = self.rows()[0]["ask"]
         for bad in ("9876543210", "ram@gmail.com", "4521"):
             self.assertNotIn(bad, a)
-        self.assertIn("paise bhejo", a)
+        self.assertIn("bill bharo", a)
     def test_consent_must_be_true_not_truthy(self):
         self.th.ans = {"kind": "cannot"}
         self.ask("bill dikhao", consent="no")

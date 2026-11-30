@@ -12,7 +12,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import re
 from collections import OrderedDict
-from . import cap, family, feedback, fix, lines, screen, stepper, task, thinkers, voice
+from . import cap, digilocker, secret, family, feedback, fix, lines, private, scam, screen, stepper, task, thinkers, upi, voice
 
 HERE = Path(__file__).parent
 DATA = Path(os.environ.get("BRAIN_DATA", HERE.parent / "data"))
@@ -23,7 +23,7 @@ MAX_BODY = 4 * 1024 * 1024   # a screen dump is well under 1 MB; the port is ope
 
 class State:
     def __init__(self, thinker=None, daily_cap=None, cap_path=None):
-        self.thinker = thinker or thinkers.pick()
+        self.thinker = thinker or thinkers.pick()   # held behind the guard (decision 104), see the property below
         self.cap = cap.DailyCap(daily_cap or int(os.environ.get("DAILY_CAP", "300")),
                                 cap_path or (DATA / "cap.json"))
         self.sessions, self.lock = {}, threading.Lock()
@@ -34,6 +34,15 @@ class State:
         self.feedback = feedback.Log(DATA / "feedback.jsonl")   # D3b/D12: text only, only with her consent
         self.family = family.Family()   # D13 level 1: her son sees her screen and points
         self.ended = {}   # D12: Tasks that ended done, waiting for her answer to "काम हो गया?"
+
+    @property
+    def thinker(self):
+        return self._thinker
+
+    @thinker.setter
+    def thinker(self, t):
+        # Decision 104: whatever thinker is set, now or later, is held behind the one guard every model call passes.
+        self._thinker = private.guard(t)
 
     def remember(self, text):
         if text:
@@ -89,9 +98,10 @@ def _who_answer(sess, text):
         return fix._out("question", lines.WHO_AGAIN, listen=True, hint="बोलिए: नाम")
     return fix._out("stop", lines.WHO_GAVE_UP)
 
-def _step(st, sess, scr, answer=None, tapped=None):
+def _step(st, sess, scr, answer=None, tapped=None, asking=False):
     """The next Step. `answer` is her spoken reply to a question the Helper asked; `tapped` is where her last tap
-    landed (the phone sends it), to tell a wrong tap from a right one."""
+    landed (the phone sends it), to tell a wrong tap from a right one. `asking`: the request is hers (/ask), not the
+    phone's /step (decision 115: after the pause Step an /ask never repeats the pause in the money Task)."""
     t0 = time.time()
     sess["app"] = scr.get("package") or sess.get("app")
     run = _runner(st, sess, scr)
@@ -103,8 +113,19 @@ def _step(st, sess, scr, answer=None, tapped=None):
     if wrong:
         sess["history"].append("she made a wrong tap (not the circled button); show the right one again")
     s = None
-    if screen.is_payment(scr):
-        s = stepper.next_step(sess["task"], sess["ask"], scr, [], None, allow_thinker=False)
+    id_screen = sess["task"] != "digilocker" and private.is_id(scr)
+    if id_screen and (sess["task"] == "upi" or not private.is_money(scr)):
+        # Decision 108(b): outside its own Task an ID screen gets one fixed line and Home, before any answer is read,
+        # any lesson or any Task's own Steps (the money Task too). Beside a money screen, other Tasks get the stop below.
+        s = stepper._out("home", lines.ID_HOME, "guard")
+    elif sess["task"] == "upi" and (upi.is_upi_app(scr) or not screen.is_payment(scr)):
+        s = upi.step(sess, scr, answer, asking=asking)   # build 8: inside a UPI app the Task's own rules replace the payment stop
+    elif private.is_money(scr):
+        # Decision 104: a money screen outside its own Task (payment words, a UPI app, the phone's "moneyApp" mark) gets
+        # the payment stop. An ID screen outside its Task gets the branch above (decision 108(b)).
+        s = stepper._out("stop", lines.PAYMENT, "guard")
+    elif sess["task"] == "digilocker":
+        s = digilocker.step(sess, scr)   # build 10: fixed Steps only, never the thinker
     elif answer is not None and sess.get("pending") == "who":
         s = _who_answer(sess, answer) or run(sess["task"])
     elif answer is not None:
@@ -115,14 +136,21 @@ def _step(st, sess, scr, answer=None, tapped=None):
         s = fix.wifi(sess, scr, st.clock(), run)
     else:
         s = run(sess["task"])
+    shown = upi.screen_amount(scr) if sess["task"] == "upi" else None   # an amount on her screen may be said back to her
+    s["say"] = lines.mask_digits(s["say"], keep={sess["goal"].get("amount"), shown} - {None})   # M4: no phone number spoken or logged
     moving = s["kind"] not in ("done", "stop", "question")
     n = screen.find(scr, s.get("node")) if s["kind"] == "tap" else None
     target = (scr.get("package"), s.get("bounds"), screen.norm(screen.label(n)) if n else None)
-    if moving and not wrong and s["kind"] == prev.get("kind") and target == prev.get("target") and prev.get("say"):
+    # Round 8 (decision 115, same class): the money Task's lines are fixed, so a changed line there is a changed Step
+    # ("looking" after an /ask, then "I am still on"; "still on", then "go back to the page"), never new words for it.
+    fixed = s.get("source") == "upi"
+    if moving and not wrong and not fixed and s["kind"] == prev.get("kind") and target == prev.get("target") and prev.get("say"):
         s["say"] = prev["say"]   # the same Step keeps its first words: she hears it once, not in new words every look
     elif moving and wrong:
         s["say"] = f'{lines.WRONG_TAP} {s["say"]}'
     s_send = bool(n and stepper.is_send(n))
+    if s["kind"] in ("tap", "swipe_down", "scroll", "home", "back", "blind", "pause"):
+        sess["last_step"] = dict(s)
     sess["prev"] = {"kind": s["kind"], "target": target, "bounds": s.get("bounds"), "pick": s.get("pick"),
                     "say": s["say"].replace(lines.WRONG_TAP, "").strip(), "send": s_send}
     secs = round(time.time() - t0, 2)
@@ -131,7 +159,9 @@ def _step(st, sess, scr, answer=None, tapped=None):
                "kind": s["kind"], "node": s.get("node"), "bounds": s.get("bounds"), "source": s["source"],
                "seconds": secs, "say": s["say"]})
     dump_dir = os.environ.get("DUMP_DIR")
-    if dump_dir:  # saves every real screen the phone sends, to grow the test fixtures
+    # Saves every real screen the phone sends, to grow the test fixtures. Decision 104: a private screen (money or ID,
+    # the phone's marks included) is never kept, nor any screen of the money or DigiLocker Task.
+    if dump_dir and sess["task"] not in private.BLIND_TASKS and not private.is_private(scr):
         d = Path(dump_dir); d.mkdir(parents=True, exist_ok=True)
         (d / f'{sess["id"]}-{len(sess["history"]):02d}.json').write_text(json.dumps(scr, ensure_ascii=False, indent=1))
     if s["done"] or s["kind"] == "stop":
@@ -143,13 +173,23 @@ def _two_sentences(text):
     parts = re.findall(r"[^।?!.]+[।?!.]?", (text or "").strip())
     return " ".join(p.strip() for p in parts[:2] if p.strip())
 
-def _talk(st, ask, task_id, scr, listener):
-    """D4/D3: (say, cannot). say is one or two plain lines, or None when there is no answer to give."""
-    fn = getattr(st.thinker, "answer", None)
-    if fn is None or not st.cap.take():
-        return None, False
+def _point(scr, node):
+    """Build 8: the bounds of the element an answer is about, only if it is really on her screen."""
     try:
-        a = fn(ask, task_id, screen.compact(scr) if scr else "", listener)
+        n = screen.find(scr or {}, int(node))
+    except (TypeError, ValueError):
+        return None
+    return n.get("bounds") if n and n.get("bounds") else None
+
+def _talk(st, ask, task_id, scr, listener, out=None):
+    """D4/D3: (say, cannot). say is one or two plain lines, or None when there is no answer to give.
+    `out` (a dict) gets "point": the bounds of the thing the answer is about, for the guide."""
+    if not st.thinker.can_answer or not st.cap.take():
+        return None, False
+    # H2, build 10, decision 104: in the money or DigiLocker Task, or on any private screen (money or ID, the phone's
+    # marks included), the guard asks the model blind and drops its point: text on such a screen never steers the guide.
+    try:
+        a = st.thinker.answer(ask, task_id, scr, listener)
     except Exception:
         return None, False
     if not isinstance(a, dict):
@@ -157,13 +197,44 @@ def _talk(st, ask, task_id, scr, listener):
     if a.get("kind") == "cannot":
         return lines.CANNOT, True  # always our line: the thinker never offers what we do not build
     if a.get("kind") == "answer" and lines.safe(_two_sentences(a.get("say"))):
-        return _two_sentences(a["say"]), False
+        p = _point(scr, a.get("node"))
+        if p and out is not None:
+            out["point"] = p
+        return lines.mask_digits(_two_sentences(a["say"])), False
     return None, False
 
-def _resume(sess, say):
+def _resume(sess, say, extra=None):
     return 200, {"session": sess["id"], "task": sess["task"], "say": f"{say} {lines.CARRY_ON}".strip(),
                  "step": {"kind": "resume", "node": None, "bounds": None, "say": lines.CARRY_ON, "done": False,
-                          "source": "talk"}}
+                          "source": "talk"}, **(extra or {})}
+
+def _fresh(st, live, scr, said, extra, locked=False, asking=True):
+    """Decision 113(d): an answer (a question's, or the scam check's) followed by the Task's own Step for this screen.
+    The phone speaks "say" (the answer, then the Step's line) and draws the Step, as for any reply with a Step."""
+    def run():
+        s, secs = _step(st, live, scr, asking=asking)   # decision 115: an /ask, never the pause again
+        return 200, _share(st, live, {"session": live["id"], "task": live["task"], "say": f'{said} {s["say"]}'.strip(),
+                                      "step": s, "seconds": secs, **extra})
+    if locked:
+        return run()
+    with live["lock"]:
+        return run()
+
+def _abandon(st, live):
+    """Build 8: "रहने दो" ends the Task now. Nothing is asked, nothing logged."""
+    if live:
+        with st.lock:
+            st.sessions.pop(live["id"], None)
+    step = {"kind": "stop", "node": None, "bounds": None, "say": lines.ABANDON, "done": False, "source": "her"}
+    return 200, {"session": None, "task": live["task"] if live else None, "say": lines.ABANDON, "step": step if live else None}
+
+def _replay(live):
+    """Build 8: "फिर से बताओ" says the last Step again, word for word, and the guide flies to it again."""
+    last = dict(live.get("last_step") or {})
+    if not last:
+        return 200, {"session": live["id"], "task": live["task"], "say": "", "step": None, "replay": True}
+    last["kind"], last["replay_of"] = "replay", last.get("kind")
+    return 200, {"session": live["id"], "task": live["task"], "say": last.get("say", ""), "step": last}
 
 def _sweep(st, now):
     with st.lock:
@@ -213,7 +284,7 @@ def _share(st, sess, r):
 def _done_answer(st, body):
     """POST /feedback {session, answer}: her answer to "काम हो गया?". One answer per Task; consent is the one she
     had when the Task started, whatever this request says."""
-    sid, ans = body.get("session"), body.get("answer")
+    sid, ans = body.get("session"), secret.redact(body.get("answer"), True)   # build 11: an answer is never a number
     now = st.clock()
     with st.lock:
         for k in [k for k, v in st.ended.items() if now - v["t"] > FEEDBACK_TTL]:
@@ -288,20 +359,63 @@ def _handle(method, path, body, st):
         ask, scr = (body or {}).get("ask", ""), (body or {}).get("screen") or {}
         listener = lines.who((body or {}).get("listener"))
         now = st.clock(); _sweep(st, now)
-        t = task.task_from_ask(ask)
         live = _get(st, (body or {}).get("session"), now)
-        if screen.is_payment(scr):
+        # Build 11 (decision 101): her words lose any identity number, OTP or PIN before anything here keeps or sends them.
+        # The phone did this already; this is the second guard. A Task is named by words, never by digits.
+        ident = (task.task_from_ask(ask if isinstance(ask, str) else "") == "digilocker" or private.is_id(scr)
+                 or bool(live and live["task"] == "digilocker"))
+        ask = secret.redact(ask, ident)
+        t = task.task_from_ask(ask)
+        if t == "scam":
+            # Build 9: a one-off answer from fixed rules, never a Task and never a Circle. Mid-Task, the Task carries on.
+            # Codex round 2: on a payment screen (any app, any Task, the money Task too) it is the payment stop and
+            # nothing else: no verdict, no point, the Task ends (decision 93).
+            # Round 7 (decision 114): inside a message app only a UPI app screen stops it (its words are the message).
+            if screen.stops_message_check(scr):   # Codex round 3: any UPI app screen too (a person page shows only "Pay")
+                return _stop_payment(st, live)
+            say, b = scam.check(scr)
+            extra = {"point": b} if b else {}
+            if live and live["task"] in private.BLIND_TASKS:
+                return _fresh(st, live, scr, say, extra, asking=True)   # decision 113(d): never the old Step on a changed screen
+            if live:
+                return _resume(live, say, extra)
+            return 200, {"session": None, "task": "scam", "step": None, "say": say, **extra}
+        money = (live["task"] if live else t) == "upi" and upi.is_upi_app(scr)   # a bank app's pay page still stops
+        if screen.is_payment(scr) and not money:
             return _stop_payment(st, live)
+        if task.is_abandon(ask):
+            return _abandon(st, live)
         if live:
             with live["lock"]:
                 if live.get("pending"):  # her spoken answer to the Helper's question
-                    s, secs = _step(st, live, scr, answer=ask)
+                    s, secs = _step(st, live, scr, answer=ask, asking=True)   # decision 115: her answer is an /ask
                     return 200, {"session": live["id"], "task": live["task"], "say": s["say"], "step": s, "seconds": secs}
-                # D4 (decision 5): every Ask mid-Task is a question, even one naming another Task; then carry on.
-                return _resume(live, _talk(st, ask, live["task"], scr, listener)[0] or lines.NO_ANSWER)
+                if task.is_replay(ask):
+                    if live["task"] in ("upi", "digilocker"):
+                        # M2: in the money Task "फिर से बताओ" looks at the screen again; an old Step is never re-pointed
+                        s, secs = _step(st, live, scr, asking=True)   # decision 115: never the pause again
+                        return 200, {"session": live["id"], "task": live["task"], "say": s["say"], "step": s,
+                                     "seconds": secs, "replay": True}
+                    return _replay(live)
+                # Build 8 (changes decision 5): an Ask that names ANOTHER Task ends this one and starts that one.
+                # Anything else mid-Task is a question; then carry on.
+                if t is None or t == live["task"]:
+                    extra = {}
+                    said = _talk(st, ask, live["task"], scr, listener, extra)[0] or lines.NO_ANSWER
+                    if live["task"] in private.BLIND_TASKS:
+                        # Decision 113(d): in the money and DigiLocker Tasks the answer comes with the Task's Step for the
+                        # screen as it is now (the screen in this /ask), never "resume", so the phone never redraws an
+                        # old Pay circle on a changed screen. The answer was asked blind, so it points at nothing.
+                        return _fresh(st, live, scr, said, {}, locked=True, asking=True)
+                    return _resume(live, said, extra)
+            with st.lock:
+                st.sessions.pop(live["id"], None)
+        if task.is_replay(ask):   # no Task: the phone says its own last line again
+            return 200, {"session": None, "task": None, "step": None, "say": "", "replay": True}
         if t is None:
-            say, cannot = _talk(st, ask, None, scr, listener)
-            r = {"session": None, "task": None, "step": None, "say": say or lines.unknown(listener)}
+            extra = {}
+            say, cannot = _talk(st, ask, None, scr, listener, extra)
+            r = {"session": None, "task": None, "step": None, "say": say or lines.unknown(listener), **extra}
             if cannot:   # D3b: the phone offers WhatsApp with her screenshot; the question is kept (with consent)
                 r["share"] = True
                 if feedback.consented(body):
@@ -310,6 +424,8 @@ def _handle(method, path, body, st):
         d = scr.get("device") or {}
         goal = {"dir": task.direction(ask), "who": task.who(ask),
                 "start": {k: d.get(k) for k in ("volume", "brightness", "freeMb")}}
+        if t == "upi":
+            goal["amount"] = upi.amount(ask)
         sess = {"id": uuid.uuid4().hex[:12], "task": t, "ask": ask, "history": [], "listener": listener,
                 "seen": now, "lock": threading.Lock(), "goal": goal, "consent": feedback.consented(body)}
         with st.lock:

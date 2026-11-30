@@ -1,0 +1,11 @@
+{
+  "_about": "Round 5 (reviewer B F3): the lists the phone (ScreenReader.kt) and the Brain (Python) must agree on. Both test suites read this file and hold their own lists equal to it. Brain-only extras are named here with their reason.",
+  "upi_apps": ["com.google.android.apps.nbu.paisa.user", "com.phonepe.app", "net.one97.paytm", "in.org.npci.upiapp"],
+  "upi_apps_brain_only": ["app.eldermode.pretendpay"],
+  "upi_apps_brain_only_reason": "Pretend Pay exists only on the Pretend phone web page; no phone ever runs it.",
+  "id_apps": ["com.digilocker.android", "app.eldermode.pretendlocker"],
+  "message_apps": ["com.google.android.apps.messaging", "com.whatsapp", "com.samsung.android.messaging", "com.android.mms", "com.truecaller", "com.whatsapp.w4b"],
+  "payment_marks": ["upi pin", "enter upi", "pay ₹", "pay rs", "payment", "भुगतान", "पेमेंट", "net banking", "card number", "cvv"],
+  "menu_entry": ["payment", "payments", "भुगतान", "पेमेंट"],
+  "pin_marks": ["upi pin", "enter upi", "enter pin", "पिन डालें", "यूपीआई पिन", "4-digit", "6-digit", "security pin", "6 digit pin", "6-digit pin", "set pin", "create pin", "confirm pin", "सुरक्षा पिन", "mpin"]
+}

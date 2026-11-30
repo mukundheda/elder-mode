@@ -52,11 +52,30 @@
    animation:halopulse 3.2s ease-in-out infinite}
  @keyframes halopulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.06);opacity:1}}
  .cap{position:absolute;left:calc(var(--u)*48);right:calc(var(--u)*48);bottom:calc(var(--u)*150);display:none;justify-content:center;pointer-events:none;z-index:7}
- .cap.top{bottom:auto;top:calc(var(--u)*110)}
+ .cap.top{bottom:auto;top:calc(var(--u)*350)}   /* below the app's header row, as on the phone (build 9) */
  .cap span{max-width:100%;padding:calc(var(--u)*34) calc(var(--u)*56);border-radius:calc(var(--u)*100);background:rgba(16,17,22,.66);
    border:calc(var(--u)*2) solid rgba(255,255,255,.16);backdrop-filter:blur(calc(var(--u)*40)) saturate(1.3);color:#fff;
    font-size:calc(var(--u)*54);font-weight:600;line-height:1.3;white-space:nowrap;text-align:center}
  .cap span.two{white-space:normal;border-radius:calc(var(--u)*56)}
+ /* build 8: the practice UPI app, and the glide guide (the jugnu) drawn on a canvas over the screen */
+ .pp .n.click{border-radius:18px;justify-content:center;align-items:center;padding:0 8px;font-size:15px;background:#eef2ff;margin:2px}
+ .pp .n.click.edit{background:#fff;border:2px solid #c9d3f5;font-size:28px;font-weight:700}
+ .pp .n.click.pay{background:#1a73e8;color:#fff;font-weight:700}
+ .pp .n.title{font-size:20px}
+ /* build 9: the Pretend Pay success screen reads at video size: a green tick, the amount, who it went to */
+ .ok .n[data-id="1"]{font-size:46px !important;font-weight:800;color:#202124 !important;justify-content:center;align-items:center;overflow:visible}
+ .ok .n[data-id="1"]::before{content:'✓';position:absolute;left:50%;top:-118px;transform:translateX(-50%);width:92px;height:92px;
+   border-radius:50%;background:#1e8e3e;color:#fff;font-size:56px;display:flex;align-items:center;justify-content:center;
+   box-shadow:0 0 0 12px #e6f4ea;animation:okpop .5s cubic-bezier(.2,1.6,.4,1) both}
+ .ok .n[data-id="2"]{font-size:19px !important;font-weight:700;color:#1e8e3e !important;justify-content:center}
+ @keyframes okpop{from{transform:translateX(-50%) scale(.2);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+ /* build 10: the Pretend Locker's sample document: a plain card that says it is a sample, no number and no name */
+ .doc .n[data-id="3"]{white-space:normal;justify-content:center;align-items:center;text-align:center;font-size:18px !important;font-weight:700;
+   color:#7a5a2b !important;background:repeating-linear-gradient(135deg,#fff7e6 0 14px,#ffeccc 14px 28px);border:3px dashed #e0b56a;border-radius:18px}
+ #guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+ .chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px} .chip{background:#fff;border:2px solid #f3d9c2;border-radius:999px;padding:6px 12px;font-size:15px;cursor:pointer}
+ .chip.yes{border-color:#1f8c4c} .chip.no{border-color:#c92a2a}
+ #answers{display:none} #answers.on{display:flex}
  @media (prefers-reduced-motion:reduce){.scr *{animation:none!important;transition:none!important}}
  @media (max-width:420px){.phone{--w:300px}}
 </style></head><body><main>
@@ -66,8 +85,18 @@
  <div class="card">
   <label for="ask"><b>Her Ask</b> (what she says after pressing मदद)</label>
   <input id="ask" value="Wi-Fi kaise chalu karu?">
+  <div class="chips" id="examples">
+   <span class="chip">Wi-Fi kaise chalu karu?</span><span class="chip">रमेश को 100 रुपये भेजने हैं</span><span class="chip">मुझे आधार कार्ड डाउनलोड करना है</span><span class="chip">यह मैसेज असली है?</span>
+   <span class="chip">फिर से बताओ</span><span class="chip">रहने दो</span></div>
   <button class="btn" id="go">मदद दबाइए</button>
-  <p class="small">Mid-Task, ask anything (for example "yeh kya hai?"): the Helper answers, then carries on.</p>
+  <div class="chips" id="answers"><span class="chip yes">हाँ</span><span class="chip no">नहीं</span>
+   <span class="small">Helper asked a question: answer as she would.</span></div>
+  <p class="small">Mid-Task, ask anything (for example "yeh kya hai?"): the Helper answers, then carries on.
+   "Pretend Pay" on the home screen is a practice UPI app with pretend money: Helper points, she presses, and on the PIN
+   screen the guide shuts its eyes. "Pretend Locker" is a practice DigiLocker with a sample document only: she types the
+   mobile number, the OTP and the PIN herself, and Helper says done only when the Aadhaar itself is open.
+   "Pretend Messages" holds two made-up messages: open one and ask "यह मैसेज असली है?" to hear whether it shows the
+   signs of a scam.</p>
  </div>
  <div class="card"><b>Steps</b> <span class="small">(seconds the Brain took)</span><ol id="log"></ol>
   <p class="small"><a href="#" id="reset">Start again</a> · <a href="/">Main screen</a></p></div>
@@ -76,30 +105,144 @@
 </main>
 <script>
 const $ = id => document.getElementById(id);
+
+// The glide guide (build 8, the jugnu Mukund approved on 29 Nov): the same character as the phone's GuideView.
+// It flies on a curve with a trail to the button, lands with a ripple, points while the Helper talks, circles while it
+// waits, spins while it thinks, shuts its eyes on the PIN screen, and hops on done.
+const guide = (() => {
+  const G = {x: 0, y: 0, mode: 'gone', alpha: 0, want: 0, t: 0, mt: 0, dots: [], target: null, ripple: -1, shy: 0, hop: 0, blink: 0, blinkAt: 2.5,
+             vx: 0, vy: 0, p0: null, c: null, p1: null, tt: 0, dur: .8, after: 'point', cv: null, raf: 0, last: 0};
+  const cols = ['#FFD680', '#FFA85C', '#FF6FA8', '#8A5CFF', '#3E78FF'];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const k = () => W(), R = () => 23 * (G.cv ? G.cv.width / 360 : 1);
+  const home = () => G.cv ? [G.cv.width - 30, G.cv.height * .3] : [0, 0];
+  function attach(cv){ const r = cv.parentNode.getBoundingClientRect(); cv.width = r.width; cv.height = r.height; G.cv = cv; if (!G.raf) loop(); }
+  function rect(b){ const s = k(); return {l: b[0]*s, t: b[1]*s, r: b[2]*s, b: b[3]*s}; }
+  function perch(t){ const off = R()*.9, right = t.r + off < G.cv.width - R()*1.4;
+    return [Math.min(Math.max(right ? t.r + off*.35 : t.l - off*.35, R()*1.4), G.cv.width - R()*1.4), Math.max(t.t - off*.35, R()*2.5)]; }
+  function appear(x, y){ G.x = x; G.y = y; G.dots = []; G.alpha = 0; G.want = 1; G.shy = 0; G.mode = 'idle'; }
+  function go(m){ if (G.mode !== m) { G.mode = m; G.mt = 0; } G.want = 1; }
+  function travel(ex, ey, then){
+    G.want = 1; const d = Math.hypot(ex - G.x, ey - G.y) || 1, nx = -(ey - G.y)/d, ny = (ex - G.x)/d, bend = d*.28*(ex > G.x ? -1 : 1);
+    G.p0 = [G.x, G.y]; G.p1 = [ex, ey]; G.c = [(G.x+ex)/2 + nx*bend, (G.y+ey)/2 + ny*bend - d*.08];
+    G.dur = Math.min(1.15, Math.max(.55, .55 + d/G.cv.height*.75)); G.tt = 0; G.after = then; G.ripple = -1; go('travel');
+    if (reduce) { G.x = ex; G.y = ey; G.ripple = 0; go(then); }
+  }
+  function spawn(n, s){ for (let i = 0; i < n; i++) G.dots.push({x: G.x + (Math.random()-.5)*R()*.5, y: G.y + (Math.random()-.5)*R()*.5,
+    vx: (Math.random()-.5)*30, vy: (Math.random()-.5)*30, age: 0, life: .55 + Math.random()*.5*s, size: (3.5 + Math.random()*5.5)*(.6+.4*s)*R()/23,
+    star: Math.random() < .22, spin: Math.random()*6}); }
+  function burst(n){ for (let i = 0; i < n; i++) { const a = Math.random()*6.283, v = 60 + Math.random()*160;
+    G.dots.push({x: G.x, y: G.y, vx: Math.cos(a)*v, vy: Math.sin(a)*v - 40, age: 0, life: .6 + Math.random()*.6, size: 3 + Math.random()*4, star: Math.random() < .5, spin: Math.random()*6}); } }
+  const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
+  function step(dt){
+    G.t += dt; G.mt += dt; G.alpha += (G.want - G.alpha)*Math.min(1, dt*6);
+    if (G.want === 0 && G.alpha < .02 && G.mode !== 'gone') { G.mode = 'gone'; G.alpha = 0; }
+    const ox = G.x, oy = G.y;
+    if (G.mode === 'travel') { G.tt = Math.min(1, G.tt + dt/G.dur); const e = ease(G.tt), u = 1 - e;
+      G.x = u*u*G.p0[0] + 2*u*e*G.c[0] + e*e*G.p1[0]; G.y = u*u*G.p0[1] + 2*u*e*G.c[1] + e*e*G.p1[1]; spawn(5, 1);
+      if (G.tt >= 1) { G.ripple = 0; burst(10); go(G.after); } }
+    else if (G.mode === 'point' && G.target) { const [px, py] = perch(G.target), w = G.mt < 2.2 ? .25 : 1, a = G.t*1.6;
+      G.x = px + Math.sin(a)*6*w + (w === 1 ? Math.cos(a*.5)*10 : 0); G.y = py + Math.sin(a*2)*4; if (Math.random() < dt*5) spawn(1, .5); }
+    else if (G.mode === 'idle') { G.y += Math.sin(G.t*2.1)*.35; if (Math.random() < dt*3) spawn(1, .4); }
+    else if (G.mode === 'think') { if (Math.random() < dt*18) { const a = G.t*5; G.dots.push({x: G.x + Math.cos(a)*R()*1.6, y: G.y + Math.sin(a)*R()*1.6,
+      vx: Math.cos(a+1.57)*60, vy: Math.sin(a+1.57)*60, age: 0, life: .7, size: 3.5, star: true, spin: 0}); } }
+    else if (G.mode === 'shy') G.shy = Math.min(1, G.shy + dt*2);
+    else if (G.mode === 'celebrate') { G.hop = Math.abs(Math.sin(G.mt*7))*(1 - Math.min(1, G.mt/1.4))*18; if (G.mt < .8 && Math.random() < dt*30) burst(1); if (G.mt > 1.8) G.want = 0; }
+    if (G.mode !== 'shy') G.shy = Math.max(0, G.shy - dt*3);
+    G.vx = (G.x - ox)/Math.max(dt, .001); G.vy = (G.y - oy)/Math.max(dt, .001);
+    if (G.t > G.blinkAt) { G.blink = 1; G.blinkAt = G.t + 2.6 + Math.random()*2.4; } G.blink = Math.max(0, G.blink - dt*7);
+    if (G.ripple >= 0) { G.ripple += dt; if (G.ripple > 1.15) G.ripple = -1; }
+    G.dots = G.dots.filter(d => (d.age += dt) < d.life).slice(-200);
+    for (const d of G.dots) { d.x += d.vx*dt; d.y += d.vy*dt; d.vx *= .94; d.vy = d.vy*.94 + 12*dt; }
+  }
+  function mix(i, f){ const a = cols[i], b = cols[Math.min(i+1, 4)], p = (h, o) => parseInt(h.slice(o, o+2), 16);
+    return [1, 3, 5].map(o => Math.round(p(a, o) + (p(b, o) - p(a, o))*f)); }
+  function star(c, x, y, s, rot){ c.beginPath(); for (let i = 0; i < 8; i++) { const a = rot + i*Math.PI/4, r = i % 2 ? s*.42 : s*1.6;
+    c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a)*r, y + Math.sin(a)*r); } c.closePath(); c.fill(); }
+  function paint(){
+    const c = G.cv.getContext('2d'), A = G.alpha, r = R(); c.clearRect(0, 0, G.cv.width, G.cv.height);
+    for (const d of G.dots) { const f = d.age/d.life, p = f*4, [cr, cg, cb] = mix(Math.floor(p), p % 1), a = (1-f)*(1-f*.5)*Math.max(A, .3);
+      c.fillStyle = `rgba(${cr},${cg},${cb},${a})`;
+      if (d.star) star(c, d.x, d.y, d.size*(1.2 - f*.5), d.spin + d.age*3);
+      else { c.globalAlpha = .25; c.beginPath(); c.arc(d.x, d.y, d.size*(2.6 - f), 0, 7); c.fill(); c.globalAlpha = 1;
+             c.beginPath(); c.arc(d.x, d.y, d.size*(1 - f*.6), 0, 7); c.fill(); } }
+    if (G.mode === 'gone') return;
+    const y = G.y - G.hop, t = G.target;
+    if (G.ripple >= 0 && t) { const g = G.ripple/.9;
+      for (const [kk, col] of [[0, '255,214,128'], [1, '255,111,168']]) { const gk = Math.min(1, Math.max(0, g - kk*.25)); if (g < kk*.25) continue;
+        const grow = 6 + gk*30; c.strokeStyle = `rgba(${col},${(1-gk)*.92*A})`; c.lineWidth = 8 - 6*gk;
+        c.beginPath(); c.roundRect(t.l - grow, t.t - grow, t.r - t.l + 2*grow, t.b - t.t + 2*grow, Math.min(t.r - t.l, t.b - t.t)/2 + grow); c.stroke(); } }
+    const talk = G.mode === 'point' && G.mt < 2.2 ? .08*Math.abs(Math.sin(G.t*11)) : 0, br = 1 + .05*Math.sin(G.t*2.4) + talk, dim = 1 - .45*G.shy;
+    const halo = r*3.1*br, hg = c.createRadialGradient(G.x, y, 0, G.x, y, halo);
+    hg.addColorStop(0, `rgba(255,196,112,${.75*A*dim})`); hg.addColorStop(.45, `rgba(255,111,168,${.37*A*dim})`); hg.addColorStop(1, 'rgba(255,111,168,0)');
+    c.fillStyle = hg; c.beginPath(); c.arc(G.x, y, halo, 0, 7); c.fill();
+    if (t && G.mode === 'point') { const a = Math.atan2((t.t+t.b)/2 - y, (t.l+t.r)/2 - G.x); c.fillStyle = `rgba(255,205,120,${.92*A})`; c.beginPath();
+      c.moveTo(G.x + Math.cos(a)*r*1.75, y + Math.sin(a)*r*1.75); c.lineTo(G.x + Math.cos(a+.55)*r*.9, y + Math.sin(a+.55)*r*.9);
+      c.lineTo(G.x + Math.cos(a-.55)*r*.9, y + Math.sin(a-.55)*r*.9); c.closePath(); c.fill(); }
+    const sp = Math.hypot(G.vx, G.vy), st = 1 + Math.min(.32, sp/2200);
+    c.save(); c.translate(G.x, y); c.rotate(Math.atan2(G.vy, G.vx)); c.scale(st*br, br/st);
+    const bg = c.createRadialGradient(-r*.25, -r*.3, 0, -r*.25, -r*.3, r*1.15);
+    bg.addColorStop(0, `rgba(255,249,228,${A*dim})`); bg.addColorStop(.5, `rgba(255,214,128,${A*dim})`); bg.addColorStop(1, `rgba(255,168,92,${A*dim})`);
+    c.fillStyle = bg; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.restore();
+    let la, ld; if (sp > 40) { la = Math.atan2(G.vy, G.vx); ld = 1; } else if (t) { la = Math.atan2((t.t+t.b)/2 - y, (t.l+t.r)/2 - G.x); ld = .8; } else { la = Math.sin(G.t*.7)*.8; ld = .35; }
+    const lx = Math.cos(la)*r*.16*ld, ly = Math.sin(la)*r*.12*ld, shut = Math.max(G.blink, G.shy);
+    for (const sgn of [-1, 1]) { const px = G.x + sgn*r*.34 + lx, py = y - r*.06 + ly;
+      if (shut > .6) { c.strokeStyle = `rgba(46,26,14,${A})`; c.lineWidth = 2.4; c.beginPath(); c.arc(px, py - r*.05, r*.16, .35, 2.8); c.stroke(); }
+      else { const h = r*.24*(1 - shut); c.fillStyle = `rgba(46,26,14,${A})`; c.beginPath(); c.ellipse(px, py, r*.12, Math.max(h, .5), 0, 0, 7); c.fill();
+             c.fillStyle = `rgba(255,255,255,${A})`; c.beginPath(); c.arc(px + r*.04, py - h*.45, r*.045, 0, 7); c.fill(); } }
+    c.fillStyle = `rgba(255,111,168,${.27*A*dim})`;
+    for (const sgn of [-1, 1]) { c.beginPath(); c.arc(G.x + sgn*r*.55 + lx, y + r*.28 + ly, r*.14, 0, 7); c.fill(); }
+  }
+  function loop(){ G.raf = requestAnimationFrame(now => { const dt = Math.min(.05, G.last ? (now - G.last)/1000 : .016); G.last = now;
+    if (G.cv && G.cv.isConnected) { step(dt); paint(); } loop(); }); }
+  return {
+    attach,
+    flyTo(b){ if (!G.cv) return; const t = rect(b); if (G.mode === 'gone') { const [hx, hy] = home(); appear(hx, hy); }
+      const [ex, ey] = perch(t); const same = G.target && G.mode === 'point' && Math.abs(ex - G.x) < 12 && Math.abs(ey - G.y) < 12;
+      G.target = t; if (!same) travel(ex, ey, 'point'); },
+    replay(){ if (!G.target) return; const [hx, hy] = home(); G.x = hx; G.y = hy; G.dots = []; const [ex, ey] = perch(G.target); travel(ex, ey, 'point'); },
+    think(){ if (!G.cv) return; G.target = null; if (G.mode === 'gone') { const [hx, hy] = home(); appear(hx, hy); } if (G.mode !== 'travel') go('think'); else G.after = 'think'; },
+    shy(){ if (!G.cv) return; G.target = null; if (G.mode === 'gone') appear(G.cv.width - 60, 150); travel(G.cv.width - 46, 120, 'shy'); },
+    celebrate(){ if (G.mode === 'gone') return; G.target = null; go('celebrate'); burst(40); },
+    rest(){ G.target = null; G.want = 0; },
+    gone(){ G.mode = 'gone'; G.want = 0; G.alpha = 0; G.dots = []; G.target = null; },
+  };
+})();
 let data, cur, hist = [], session = null, step = null, wrongTap = null, audio = null, busy = false;
 let gen = 0, sayGen = 0;   // a reply or a voice for an older screen is dropped, never shown or played
 const W = () => $('scr').clientWidth / 1080;   // screens are 1080 px wide
 
 function nodes(s){ return s.nodes || [] }
+// Pretend Pay shows the amount she asked for (digits in her Ask; 100 if none).
+let askAmt = 100;   // set when a Task starts, so her "हाँ" later does not change it
+function amtIn(t){ const m = (t || '').replace(/[०-९]/g, d => '०१२३४५६७८९'.indexOf(d)).match(/\d+/); return m ? +m[0] : null; }
+function amt(){ return askAmt; }
+function screenOf(name){ return JSON.parse(JSON.stringify(data.screens[name]).replaceAll('{AMT}', amt())); }
 function label(n){ return n.text || n.desc || '' }
 function draw(){
-  const s = data.screens[cur], k = W(), scr = $('scr');
+  const s = screenOf(cur), k = W(), scr = $('scr');
+  scr.classList.toggle('pp', cur.startsWith('pp-') || cur.startsWith('pl-'));
+  scr.classList.toggle('doc', cur === 'pl-doc');
+  scr.classList.toggle('ok', cur === 'pp-success');
   scr.innerHTML = '<div class="bar"><span>10:30</span><span>▲ ▮▮▮ 100%</span></div>';
   const home = cur === 'pixel-home';
   for (const n of nodes(s)) {
     const [l,t,r,b] = n.bounds, el = document.createElement('div');
-    el.className = 'n' + (n.click ? ' click' : '') + (home && n.click ? ' app' : '') + (!n.click && t < 320 ? ' title' : '');
+    el.className = 'n' + (n.click ? ' click' : '') + (home && n.click ? ' app' : '') + (!n.click && t < 320 ? ' title' : '')
+      + (n.cls === 'EditText' ? ' edit' : '') + (/^(pay|pay ₹|proceed)/i.test(label(n)) ? ' pay' : '');
+    el.dataset.id = n.id;
     Object.assign(el.style, {left: l*k+'px', top: t*k+'px', width: (r-l)*k+'px', height: (b-t)*k+'px'});
     if ('checked' in n && !label(n)) el.innerHTML = `<span class="sw ${n.checked ? 'on' : ''}"></span>`;
     else if (home && n.click) el.innerHTML = `<i>${label(n)[0]}</i>${label(n)}`;
-    else el.textContent = label(n);
+    else el.textContent = label(n) === 'Proceed to pay' ? '➜' : label(n);
     if (!n.click && t >= 320) { el.style.fontSize = '12px'; el.style.color = '#5f6368'; }
     if (n.click) el.onclick = () => tap(n);
     scr.appendChild(el);
   }
   scr.insertAdjacentHTML('beforeend', `<div class="nav"><button id="back" aria-label="Back">◁</button><button id="home" aria-label="Home">○</button></div>
     <div class="glow"><i></i><i></i><i></i><i></i></div><div class="dim" id="dim"></div>
-    <div class="cap" id="cap"><span></span></div><button class="handle" id="help" aria-label="Help"></button>`);
+    <canvas id="guide"></canvas><div class="cap" id="cap"><span></span></div><button class="handle" id="help" aria-label="Help"></button>`);
+  guide.attach($('guide'));
   look();
   $('back').onclick = () => { if (hist.length) { cur = hist.pop(); moved(null); } };
   $('home').onclick = () => { if (cur !== 'pixel-home') { hist = []; cur = 'pixel-home'; moved(null); } };
@@ -123,7 +266,9 @@ function look(){
 }
 function show(st){
   $('scr').querySelectorAll('.circle').forEach(c => c.remove()); $('dim').classList.remove('on');
-  if (st.kind === 'tap' && st.bounds) circleAt(st.bounds);
+  if (st.kind === 'tap' && st.bounds) { circleAt(st.bounds); guide.flyTo(st.bounds); }
+  else if (st.kind === 'shy') guide.shy();
+  else if (st.kind !== 'none' && st.kind !== 'question') guide.rest();
   if (st.kind === 'home' || st.kind === 'back') { const b = $(st.kind).getBoundingClientRect(), s = $('scr').getBoundingClientRect(), k = W();
     circleAt([(b.left-s.left)/k, (b.top-s.top)/k, (b.right-s.left)/k, (b.bottom-s.top)/k]); }
   look();
@@ -142,7 +287,7 @@ function caption(text, top, trim){
 // The pill sits above the gesture bar, or at the top when the target is down there.
 function capTop(b){ return !!b && b[3] > 2400 * 0.74; }   // same rule as the phone
 let calls = 0;
-function think(on){ calls += on ? 1 : -1; busy = calls > 0; look(); }   // the glow stays up while any call is out
+function think(on){ calls += on ? 1 : -1; busy = calls > 0; look(); if (busy) guide.think(); }   // the glow stays up while any call is out
 
 async function say(text){
   const mine = ++sayGen;
@@ -162,22 +307,29 @@ async function post(path, body){
   finally { think(false); }
 }
 function reply(r){
-  const st = r.step; let last = '';
+  const st0 = r.step; let last = '';
+  $('answers').classList.toggle('on', !!st0 && st0.kind === 'question');
+  if (r.replay && !st0) { if (reply.last) { caption(reply.last); say(reply.last); } if (step) { show(step); guide.replay(); } return; }
+  const st = st0 && st0.kind === 'replay' ? Object.assign({}, st0, {kind: st0.replay_of || 'tap'}) : st0;
+  if (st0 && st0.kind === 'replay') { reply.last = ''; }
+  if (r.point) guide.flyTo(r.point);
   if (r.say) { caption(r.say, capTop(st && st.bounds) || ['home', 'back'].includes(st && st.kind), !!st && ['tap', 'home', 'back', 'swipe_down', 'scroll'].includes(st.kind));
     if (r.say !== reply.last) say(r.say); reply.last = r.say; }
   if (r.seconds !== undefined || (st && st.kind)) {
     const li = document.createElement('li'); li.textContent = `${st ? st.kind : 'talk'}${st && st.source ? ' (' + st.source + ')' : ''}: ${r.seconds ?? 0} s`;
     $('log').appendChild(li);
   }
-  if (!st) { session = null; step = null; show({kind: 'none'}); return; }
+  if (!st) { session = null; step = null; show({kind: 'none'}); if (!r.point) setTimeout(() => guide.rest(), 2500); else setTimeout(() => guide.rest(), 7000); return; }
   if (st.kind === 'resume') { show(step || {}); return; }
   step = st; show(st);
-  if (st.done || st.kind === 'stop') { session = null; step = null; setTimeout(() => show({kind: 'none'}), 200); }
-  else if (['wait', 'swipe_down', 'scroll'].includes(st.kind)) setTimeout(() => session && moved(null), 4000);
+  if (st0 && st0.kind === 'replay') guide.replay();
+  if (st.done || st.kind === 'stop') { session = null; step = null; if (st.done) guide.celebrate(); else guide.rest(); setTimeout(() => show({kind: 'none'}), 200); }
+  else if (['wait', 'swipe_down', 'scroll', 'shy'].includes(st.kind)) setTimeout(() => session && moved(null), 4000);
 }
 async function help(){
   const ask = $('ask').value.trim(); if (!ask || busy) return;
-  const body = {ask, listener: 'maa', screen: data.screens[cur]}; if (session) body.session = session;
+  if (!session && amtIn(ask)) { askAmt = amtIn(ask); draw(); }
+  const body = {ask, listener: 'maa', screen: screenOf(cur)}; if (session) body.session = session;
   const mine = ++gen, r = await post('/ask', body); if (mine !== gen) return;
   if (r.session) session = r.session; reply(r);
 }
@@ -190,14 +342,16 @@ async function moved(tapped){
   step = null; draw();   // her tap or a new screen: the old Circle points at nothing now
   const mine = ++gen;
   if (!session) return;
-  const body = {session, screen: data.screens[cur]}; if (tapped) body.tapped = tapped;
+  const body = {session, screen: screenOf(cur)}; if (tapped) body.tapped = tapped;
   const r = await post('/step', body);
   if (mine !== gen) return;   // she tapped again (or started again) while this one was thinking
   if (r.error) { session = null; step = null; draw(); return; }
   reply(r);
 }
 $('go').onclick = help;
-$('reset').onclick = e => { e.preventDefault(); gen++; sayGen++; if (audio) audio.pause(); speechSynthesis.cancel(); session = null; step = null; hist = []; cur = data.start; $('log').innerHTML = ''; reply.last = ''; draw(); caption(''); };
+document.querySelectorAll('#examples .chip').forEach(c => c.onclick = () => { $('ask').value = c.textContent; help(); });
+document.querySelectorAll('#answers .chip').forEach(c => c.onclick = () => { const was = $('ask').value; $('ask').value = c.textContent; help().then(() => { $('ask').value = was; }); });
+$('reset').onclick = e => { e.preventDefault(); guide.gone(); gen++; sayGen++; if (audio) audio.pause(); speechSynthesis.cancel(); session = null; step = null; hist = []; cur = data.start; $('log').innerHTML = ''; reply.last = ''; draw(); caption(''); };
 addEventListener('resize', draw);
 fetch('/static/pretend/screens.json').then(r => r.json()).then(d => { data = d; cur = d.start; draw(); });
 </script></body></html>

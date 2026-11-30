@@ -89,29 +89,38 @@ class Voice(private val ctx: Context, private val brainUrl: () -> String = { "" 
     fun stopSpeaking() { afterSay.clear(); spoken++; stopPlayer(); tts?.stop() }
 
     /** Listens once in Hindi (English also understood). Main thread only. */
-    fun listen(onText: (String) -> Unit, onFail: (Int) -> Unit) {
+    fun listen(onText: (String) -> Unit, onFail: (Int) -> Unit, retry: Boolean = true) {
         stopSpeaking()
         if (!SpeechRecognizer.isRecognitionAvailable(ctx)) { onFail(-1); return }
         rec?.destroy()
         val r = SpeechRecognizer.createSpeechRecognizer(ctx); rec = r
+        var partial = ""   // a very short question ("यह क्या है") can end with an empty final result but a partial one
         r.setRecognitionListener(object : RecognitionListener {
             override fun onResults(b: Bundle?) {
-                val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().ifBlank { partial }
                 if (t.isBlank()) onFail(SpeechRecognizer.ERROR_NO_MATCH) else onText(t)
             }
-            override fun onError(error: Int) = onFail(error)
+            override fun onError(error: Int) {
+                // 11 (server disconnected) on a quick second press: the old listen was still closing. Try once more.
+                if (error == 11 && retry) { main.postDelayed({ listen(onText, onFail, false) }, 450); return }
+                if (partial.isNotBlank() && (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)) onText(partial)
+                else onFail(error)
+            }
             override fun onReadyForSpeech(p: Bundle?) {}
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(v: Float) {}
             override fun onBufferReceived(b: ByteArray?) {}
             override fun onEndOfSpeech() {}
-            override fun onPartialResults(b: Bundle?) {}
+            override fun onPartialResults(b: Bundle?) {
+                b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { partial = it }
+            }
             override fun onEvent(t: Int, b: Bundle?) {}
         })
         r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         })
     }
 

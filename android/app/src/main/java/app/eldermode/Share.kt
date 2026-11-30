@@ -12,7 +12,6 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import android.util.Log
-import android.view.Display
 import java.io.File
 
 /** D3b (Mukund, 28 Nov): when the Helper cannot help, WhatsApp opens with her screenshot and "मुझे यहाँ मदद चाहिए".
@@ -25,25 +24,32 @@ object Share {
 
     fun file(svc: android.content.Context) = File(svc.cacheDir, "share/screen.jpg")
 
-    /** Takes the screenshot (Android 11+) and opens the share. `done(false)` when it was refused or failed. */
-    fun open(svc: AccessibilityService, done: (Boolean) -> Unit) {
-        if (ScreenReader.isPayment(ScreenReader.dump(svc))) { done(false); return }
-        if (Build.VERSION.SDK_INT < 30) { send(svc, null); done(true); return }   // older phones: the words only
-        svc.takeScreenshot(Display.DEFAULT_DISPLAY, svc.mainExecutor, object : AccessibilityService.TakeScreenshotCallback {
-            override fun onSuccess(r: AccessibilityService.ScreenshotResult) {
-                val ok = runCatching {
-                    val hw = Bitmap.wrapHardwareBuffer(r.hardwareBuffer, r.colorSpace)!!
-                    val bmp = hw.copy(Bitmap.Config.ARGB_8888, false); hw.recycle(); r.hardwareBuffer.close()
-                    val f = file(svc); f.parentFile?.mkdirs()
-                    f.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }; bmp.recycle()
-                }.onFailure { Log.w(HelperService.TAG, "screenshot save failed", it) }.isSuccess
-                send(svc, if (ok) ShotProvider.URI else null); done(true)
+    /** Takes the screenshot (Android 11+) and opens the share. `done(false)` when it was refused (a private screen).
+     *  Build 11: through Capture, which checks the screen again after the picture; a screen that moved meanwhile is
+     *  tried once more from the start. */
+    fun open(svc: HelperService, again: Boolean = true, done: (Boolean) -> Unit) {
+        if (Build.VERSION.SDK_INT < 30) {   // older phones: the words only
+            if (ScreenReader.isPrivate(ScreenReader.dump(svc))) { done(false); return }
+            send(svc, null); done(true); return
+        }
+        Capture.take(svc, { ScreenReader.isPrivate(ScreenReader.dump(svc)) }) { bmp, v ->
+            when (v) {
+                Capture.Verdict.PRIVATE -> done(false)
+                Capture.Verdict.MOVED -> if (again) open(svc, false, done) else done(false)
+                Capture.Verdict.FAILED -> { send(svc, null); done(true) }
+                Capture.Verdict.SEND -> {
+                    val ok = runCatching {
+                        val f = file(svc); f.parentFile?.mkdirs()
+                        f.outputStream().use { bmp!!.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+                    }.onFailure { Log.w(HelperService.TAG, "screenshot save failed", it) }.isSuccess
+                    bmp?.recycle()
+                    send(svc, if (ok) ShotProvider.URI else null); done(true)
+                }
             }
-            override fun onFailure(code: Int) { Log.w(HelperService.TAG, "screenshot failed $code"); send(svc, null); done(true) }
-        })
+        }
     }
 
-    private fun send(svc: AccessibilityService, shot: Uri?) {
+    private fun send(svc: android.content.Context, shot: Uri?) {
         val base = Intent(Intent.ACTION_SEND).apply {
             putExtra(Intent.EXTRA_TEXT, TEXT)
             if (shot != null) {

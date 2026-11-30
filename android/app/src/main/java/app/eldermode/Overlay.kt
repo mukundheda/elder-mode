@@ -43,6 +43,31 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
     private var halo: HaloView? = null
     private var caption: TextView? = null
     private var xTarget: XView? = null
+    private var guide: GuideView? = null
+
+    /** Build 8: the glide guide is the main pointer unless she chose "सिर्फ़ गोला" or the phone's animations are off;
+     *  then the ring (halo) alone, as before. */
+    fun guideWanted(): Boolean {
+        val anim = runCatching { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }.getOrDefault(1f)
+        return Prefs.guideOn(ctx) && anim > 0f
+    }
+
+    private fun guideView(): GuideView = guide ?: GuideView(ctx, dp).also {
+        wm.addView(it, params(WindowManager.LayoutParams.MATCH_PARENT, screenH(), false)); guide = it
+        val hp = handleParams
+        it.idleAt(((hp?.x ?: screenW()) - 18 * dp), ((hp?.y ?: (screenH() * 0.26).toInt()) + handleH / 2f))
+        raiseCaption()
+    }
+
+    /** The guide flies to `r` and points at it. */
+    fun guideTo(r: Rect) { if (guideWanted()) guideView().flyTo(r) }
+    fun guideReplay() { guide?.replay() }
+    fun guideThink() { if (guideWanted()) guideView().think() }
+    fun guideShy() { if (guideWanted()) guideView().shy() }
+    fun guideCelebrate() { guide?.celebrate() }
+    fun guideTalking(on: Boolean) { guide?.talking = on }
+    fun guideRest() { guide?.dismiss() }
+    fun guideGone() { guide?.let { it.stop(); runCatching { wm.removeView(it) } }; guide = null }
 
     private fun params(w: Int, h: Int, touchable: Boolean) = WindowManager.LayoutParams(
         w, h, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -138,7 +163,7 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
         handle?.state = when {
             listening -> HandleView.LISTEN
             thinking -> HandleView.THINK
-            halo != null -> HandleView.STEP
+            halo != null || circled -> HandleView.STEP
             else -> HandleView.REST
         }
         if (listening || thinking) showGlow(if (listening) 0.5f else 0.38f, listening) else hideGlow()
@@ -178,10 +203,13 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
         val d = DimView(ctx, dp, Rect(r))
         wm.addView(d, params(WindowManager.LayoutParams.MATCH_PARENT, screenH(), false)); dim = d
         d.alpha = 0f; d.animate().alpha(1f).setDuration(500).start()
-        val pad = (34 * dp).toInt()
-        val v = HaloView(ctx, dp)
-        wm.addView(v, params(r.width() + 2 * pad, r.height() + 2 * pad, false).apply { x = r.left - pad; y = r.top - pad }); halo = v
-        v.start()
+        if (guideWanted()) { guideTo(r); raiseGuide() } else {
+            val pad = (34 * dp).toInt()
+            val v = HaloView(ctx, dp)
+            wm.addView(v, params(r.width() + 2 * pad, r.height() + 2 * pad, false).apply { x = r.left - pad; y = r.top - pad }); halo = v
+            v.start()
+        }
+        circled = true
         raiseCaption()
         refreshHandle()
     }
@@ -192,7 +220,13 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
         for (b in buttons.values) (b.layoutParams as? WindowManager.LayoutParams)?.let { p -> runCatching { wm.removeView(b); wm.addView(b, p) } }
     }
 
+    private var circled = false
+
+    /** The guide sits above the dim (a later window of the same type stacks on top). */
+    private fun raiseGuide() { guide?.let { g -> (g.layoutParams as? WindowManager.LayoutParams)?.let { p -> runCatching { wm.removeView(g); wm.addView(g, p) } } } }
+
     fun clearCircle() {
+        circled = false
         halo?.let { it.stop(); runCatching { wm.removeView(it) } }; halo = null
         dim?.let { runCatching { wm.removeView(it) } }; dim = null
         refreshHandle()
@@ -218,14 +252,19 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
             // applyDimension follows Android 14's non-linear font scaling, the same as setTextSize
             probe.textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, ctx.resources.displayMetrics); probe.measureText(s)
         }
-        c.textSize = fit.size; c.maxLines = if (fit.lines == 1) 1 else 8; c.text = fit.text   // never cut a word off
-        c.background = GradientDrawable().apply {
-            cornerRadius = (if (fit.lines == 1) 100 else 22) * dp
+        // Never maxLines=1: measureText under-measures some Devanagari lines, and one line then lost its last words on
+        // his Pixel (phone test 29 Nov, "...बटन को एक"). If the measure was wrong the line wraps instead of being cut.
+        c.textSize = fit.size; c.maxLines = 8; c.ellipsize = null; c.text = fit.text
+        fun pill(lines: Int) = GradientDrawable().apply {
+            cornerRadius = (if (lines <= 1) 100 else 22) * dp
             setColor(Color.argb(168, 16, 17, 22)); setStroke((1 * dp).toInt(), Color.argb(41, 255, 255, 255))
         }
+        c.background = pill(fit.lines)
+        c.post { if (c.lineCount > 1 && fit.lines == 1) c.background = pill(c.lineCount) }
         (c.layoutParams as? WindowManager.LayoutParams)?.let { p ->
             val g = (if (top) Gravity.TOP else Gravity.BOTTOM) or Gravity.CENTER_HORIZONTAL
-            val y = ((if (top) 44 else 40) * dp).toInt()
+            // build 9: at the top, below the app's header row, so the person's name (Google Pay) stays readable
+            val y = ((if (top) 132 else 40) * dp).toInt()
             if (p.gravity != g || p.y != y) { p.gravity = g; p.y = y; wm.updateViewLayout(c, p) }
         }
     }
@@ -304,7 +343,7 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
     /** Everything but the family share's own buttons: the banner (and her yes/no) belong to Family, which ends them. */
     fun clearAll() {
         buttons.keys.filter { !it.startsWith("family_") }.forEach { clearButton(it) }
-        clearCircle(); clearArrow(); clearCaption(); clearX()
+        clearCircle(); clearArrow(); clearCaption(); clearX(); guideGone()
         glow?.let { it.animate().cancel(); it.stop(); runCatching { wm.removeView(it) } }; glow = null
     }
 

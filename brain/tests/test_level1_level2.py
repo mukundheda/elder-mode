@@ -297,11 +297,13 @@ class WhatsApp(Base):
 
 class Round4(Base):
     """Codex round 4 findings, each a defect against the written rules."""
-    def test_another_task_named_mid_task_is_a_question_not_a_new_task(self):   # decision 5
+    def test_another_task_named_mid_task_starts_that_task(self):   # decision 5, changed in build 8 (decision 82)
         self.th.reply = {"kind": "tap", "node": 2, "say": "Sound दबाइए।"}
         r = self.ask("awaaz badhani hai", SETTINGS)
         q = self.ask("roshni kaise badhate hain?", SETTINGS, session=r["session"])
-        self.assertEqual((q["session"], q["task"], q["step"]["kind"]), (r["session"], "volume", "resume"))
+        self.assertEqual(q["task"], "brightness")
+        self.assertNotEqual(q["session"], r["session"])
+        self.assertNotIn(r["session"], self.st.sessions)
 
     def test_storage_never_circles_a_clean_button_on_a_large_files_card(self):
         files = S("com.google.android.apps.nbu.files", [N(1, "Delete large files", y=300), N(2, "Clean", True, 420),

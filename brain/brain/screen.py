@@ -45,6 +45,32 @@ def is_payment(scr):
             return True
     return False
 
+# Codex round 3: the same apps as upi.APPS (a test holds them equal). Every screen of a UPI app is a money screen, as on
+# the phone (ScreenReader.isPayment), whether or not it shows payment words ("Pay" alone is not one of the marks).
+UPI_PACKAGES = {"com.google.android.apps.nbu.paisa.user", "com.phonepe.app", "net.one97.paytm", "in.org.npci.upiapp",
+                "app.eldermode.pretendpay"}
+
+def is_money(scr):
+    """One shared test for "nothing but the payment stop here": payment words, any screen of a UPI app, or the phone's
+    "moneyApp" mark (decision 104/105: a UPI app in ANY window, split screen too, not only the top package)."""
+    return scr.get("moneyApp") is True or (scr.get("package") or "") in UPI_PACKAGES or is_payment(scr)
+
+# Round 7 (decision 114): the phone's message apps (ScreenReader.MESSAGE_APPS; both suites hold them equal to
+# fixtures/shared-lists.json "message_apps").
+MESSAGE_APPS = {"com.google.android.apps.messaging", "com.whatsapp", "com.samsung.android.messaging", "com.android.mms",
+                "com.truecaller", "com.whatsapp.w4b"}
+
+def is_message_app(scr):
+    """A message app on top, or (the phone's "msgApp" mark) in any window she can see."""
+    return scr.get("msgApp") is True or (scr.get("package") or "") in MESSAGE_APPS
+
+def stops_message_check(scr):
+    """Decision 114: the scam check stops on a money screen, except that inside a message app the payment words are a
+    message's text: there only a UPI app screen (its package or the "moneyApp" mark) stops it. Replaces 93(c) there."""
+    if is_message_app(scr):
+        return scr.get("moneyApp") is True or (scr.get("package") or "") in UPI_PACKAGES
+    return is_money(scr)
+
 def compact(scr):
     d = scr.get("device") or {}
     wifi = "connected" if d.get("wifiConnected") else ("on" if d.get("wifiOn") else "off")

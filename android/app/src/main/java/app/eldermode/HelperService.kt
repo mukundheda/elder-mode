@@ -34,9 +34,11 @@ class HelperService : AccessibilityService() {
     private var family: Family? = null
     private val brain = BrainClient { Prefs.brainUrl(this) }
     private var session: String? = null
+    private var taskId: String? = null   // build 8: the UPI Task draws inside a UPI app; every other Task stops there
     private var circle: Rect? = null
     private var lastTap: JSONObject? = null   // the Circle to put back after a question (D4)
     private var paused = false                // she is talking to the Helper mid-Task: no Steps meanwhile
+    private var resumedNext = false           // build 9: the next screen sent is the first after Helper was switched on again
     // Every Brain request carries the generation it was sent in. Help, a screen change, a new Ask or the end of a Task
     // moves the generation on, so a late reply about an old screen is dropped instead of drawn.
     private var gen = 0
@@ -45,6 +47,7 @@ class HelperService : AccessibilityService() {
     private val restep = Runnable { step() }
     private var netCb: ConnectivityManager.NetworkCallback? = null
     private var lastTapped: Rect? = null       // where her last tap landed; the Brain tells a wrong tap from a right one
+    private val pinTaps = PinTaps()            // decision 107: no tap on (or just after) a PIN pad is kept or logged
     private var settingsObs: android.database.ContentObserver? = null
     private var volRx: android.content.BroadcastReceiver? = null
     /** EM-02: a slider drag fires no tap, so a change of volume or brightness is news for the Brain. */
@@ -55,6 +58,11 @@ class HelperService : AccessibilityService() {
         overlay = Overlay(this, { onHelp() }, { tryHide() })
         voice = Voice(this) { Prefs.brainUrl(this) }
         if (Prefs.buttonHidden(this)) HelpNotice.post(this) else overlay.showHelpButton()
+        // Build 9: she paused Helper (both volume keys) to pay in Google Pay and has switched it on again: same Task.
+        Prefs.takePausedTask(this)?.let { (sid, task) ->
+            session = sid; taskId = task; resumedNext = true
+            overlay.setActive(true); schedule(1500)
+        }
         family = Family(this, overlay, voice).also { it.start() }   // D13: waits for her son's request
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         netCb = object : ConnectivityManager.NetworkCallback() {
@@ -85,10 +93,17 @@ class HelperService : AccessibilityService() {
 
     override fun onInterrupt() {}
 
+    /** Build 11 (decision 101): moves on whenever a window changes (another app or screen opens, a window comes or goes).
+     *  Capture uses a picture only if this did not move while it was taken. */
+    @Volatile internal var screenGen = 0
+        private set
+
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED ||
+            (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && e.packageName?.toString() != packageName)) screenGen++
         // D3b: the share button never stays over a payment screen she opens after it was offered
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && overlay.hasButton("share") &&
-            e.packageName?.toString() != packageName && ScreenReader.isPayment(ScreenReader.dump(this))) clearShare()
+            e.packageName?.toString() != packageName && ScreenReader.isPrivate(ScreenReader.dump(this))) clearShare()
         // D13: her tap, or a new screen, takes her son's Circle away (it pointed at the old screen)
         if (family?.live == true && e.packageName?.toString() != packageName &&
             (e.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED || e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)) family?.clearPoint()
@@ -97,11 +112,18 @@ class HelperService : AccessibilityService() {
             AccessibilityEvent.TYPE_VIEW_CLICKED -> {
                 if (e.packageName?.toString() == keyboardPackage()) return  // typing a password is not a Step
                 val r = e.source?.let { src -> Rect().also { src.getBoundsInScreen(it) } }
-                Log.i(TAG, "her tap: ${e.text} ${e.className} at $r")
-                if (r != null && !r.isEmpty) lastTapped = r
+                // Review round 5 (decision 107): checked BEFORE anything is logged or kept. Never her button's words (on a
+                // PIN pad they would be her PIN), and no place for a tap on a PIN pad, nor for one made when the screen
+                // before it was a PIN pad (the pad may have closed on her last digit).
+                if (pinTaps.keep(ScreenReader.isPin(ScreenReader.dump(this)))) {
+                    Log.i(TAG, "her tap at $r")
+                    if (r != null && !r.isEmpty) lastTapped = r
+                } else lastTapped = null
                 gen++; overlay.clearCircle(); overlay.clearArrow(); schedule(900)
             }
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> { gen++; overlay.clearCircle(); schedule(900) }  // the screen moved: an old Circle would point at nothing
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> { gen++; overlay.clearCircle(); schedule(900) }
+            // Build 8: she typed a name or an amount. Look again once she pauses (never for a password box).
+            AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> if (!e.isPassword) schedule(1500)  // the screen moved: an old Circle would point at nothing
         }
     }
 
@@ -121,7 +143,14 @@ class HelperService : AccessibilityService() {
     private val filler = Runnable { if (busy && !fillerSaid) { fillerSaid = true; voice.say(FILLER) } }
     private fun thinking(on: Boolean) {
         busy = on; overlay.setThinking(on); main.removeCallbacks(filler)
+        if (on && circle == null) overlay.guideThink()
         if (on) main.postDelayed(filler, 2000)
+    }
+
+    /** Every line the Helper says: the guide pulses while it talks. */
+    private fun speak(text: String, then: (() -> Unit)? = null) {
+        overlay.guideTalking(true)
+        voice.say(text) { overlay.guideTalking(false); then?.invoke() }
     }
 
     private fun keyboardPackage(): String? = runCatching {
@@ -169,10 +198,15 @@ class HelperService : AccessibilityService() {
             val g = ++gen
             lastTapped = null
             overlay.showCaption(FILLER)   // round 4: one line while thinking
-            val scr = ScreenReader.dump(this)
+            val dump = ScreenReader.dump(this)
+            val scr = ScreenReader.forBrain(dump)
+            pinTaps.saw(ScreenReader.isPin(scr))
+            // Build 11 (decision 101): no identity number, OTP or PIN she says ever leaves the phone; inside DigiLocker
+            // (any window she can see) or its Task, no digit at all.
+            val said = Secrets.redactSpeech(text, ScreenReader.idSpeech(taskId, dump))
             thinking(true)
             io.execute {
-                val r = runCatching { brain.ask(text, who, scr, session, Prefs.logConsent(this) == true) }
+                val r = runCatching { brain.ask(said, who, scr, session, Prefs.logConsent(this) == true) }
                 main.post { thinking(false); if (g == gen) r.fold({ onReply(it, true) }, { offline(it) }) }
             }
         }
@@ -182,10 +216,16 @@ class HelperService : AccessibilityService() {
         val s = session ?: return
         if (paused) return
         if (busy) { schedule(700); return }
-        val scr = ScreenReader.dump(this)
+        // Build 8: from a PIN pad only "this is a PIN pad" leaves the phone, never what is on it.
+        val raw = ScreenReader.dump(this)
+        val pin = ScreenReader.isPin(raw)
+        val scr = ScreenReader.forBrain(raw)
+        pinTaps.saw(pin)   // decision 107: the screen before her next tap
+        if (resumedNext) { scr.put("resumed", true); resumedNext = false }
         thinking(true)
         val g = gen
-        val tapped = lastTapped; lastTapped = null
+        // Where her finger landed on a PIN pad would give the PIN away: never sent, never kept.
+        val tapped = ScreenReader.tapFor(raw, lastTapped); lastTapped = null
         io.execute {
             val r = runCatching { brain.step(s, scr, tapped) }
             main.post { thinking(false); if (g == gen && !paused) r.fold({ onReply(it, false) }, { offline(it) }) }
@@ -201,8 +241,29 @@ class HelperService : AccessibilityService() {
     }
 
     private fun onReply(r: JSONObject, first: Boolean) {
-        if (r.optInt("_code") == 404) { session = null; paused = false; overlay.clearAll(); return }
+        if (r.optInt("_code") == 404) { session = null; taskId = null; paused = false; resumedNext = false; Prefs.clearPausedTask(this); overlay.clearAll(); return }
+        if (r.optBoolean("replay") && r.optJSONObject("step") == null) {
+            paused = false
+            if (lastSay.isNotEmpty()) { overlay.showCaption(lastSay); speak(lastSay) { if (session != null) putCircleBack() } }
+            else if (session != null) putCircleBack()
+            return
+        }
+        // Codex round 2 (decision 93): an answer with no Step (the scam check, a question) on a payment screen is never
+        // spoken or pointed: the phone checks too, and says only the payment line, whatever the Brain sent.
+        // Codex round 3: no exception for the money Task: a no-Step reply on any UPI app screen is the payment line.
+        if (ScreenReader.silencesAnswer(r) { ScreenReader.dump(this) }) {
+            gen++; session = null; circle = null; lastTap = null; overlay.clearCircle(); overlay.clearArrow()
+            overlay.showCaption(PAYMENT_LINE); voice.say(PAYMENT_LINE); overlay.setActive(false); lastSay = PAYMENT_LINE
+            return
+        }
+        // Build 8: an answer about one thing on her screen: the guide flies to it while she hears the answer.
+        r.optJSONArray("point")?.takeIf { it.length() == 4 }?.let { b -> overlay.guideTo(Rect(b.getInt(0), b.getInt(1), b.getInt(2), b.getInt(3))) }
+        val before = session
         if (first) session = r.optString("session").takeIf { it.isNotEmpty() && it != "null" }
+        // Build 9 (Codex round 1): a new Task (another session id) replaces the one she paused for Google Pay.
+        // A question mid-Task keeps the same id, so the pause survives it; a Task that ended (no id) clears it too.
+        if (first && session != before) Prefs.clearPausedTask(this)
+        if (first) taskId = r.optString("task").takeIf { session != null && it.isNotEmpty() && it != "null" }
         paused = false
         overlay.setActive(session != null)
         val say = r.optString("say")
@@ -217,7 +278,7 @@ class HelperService : AccessibilityService() {
         // D5: a question the Helper asks out loud; for some she answers right away, so the mic opens after it.
         val listenAfter = kind == "question" && st.optBoolean("listen") && fresh
         // D3b: the Helper could not help. The share button is offered (never on a payment screen; the phone checks too).
-        val share = r.optBoolean("share") && !ScreenReader.isPayment(ScreenReader.dump(this))
+        val share = ScreenReader.mayOfferShare(r.optBoolean("share")) { ScreenReader.dump(this) }
         // D12: the Task ended done; once the done line is said, the Helper asks "काम हो गया?"
         val fb = r.optJSONObject("feedback")?.optString("session")?.takeIf { it.isNotEmpty() }
         // Only when the done line is really spoken now: else nothing would ever ask, and the caption would never clear.
@@ -229,20 +290,36 @@ class HelperService : AccessibilityService() {
                 listenAfter -> ({ if (session != null) listenNow(st.optString("hint").ifEmpty { "बोलिए: हाँ या नहीं?" }) })
                 share -> ({ if (overlay.hasButton("share")) voice.say(Share.OFFER) })
                 fb != null -> ({ askDone(fb) })
+                kind == "resume" && r.has("point") -> ({ if (session != null && !paused) putCircleBack() })
                 else -> null
             }
-            if (fresh) voice.say(say, then)
+            if (fresh || kind == "replay" || r.optBoolean("replay")) speak(say, then)
             lastSay = say
         }
         if (share) offerShare()
-        if (st == null) { session = null; return }
-        if (kind == "resume") { main.postDelayed({ if (session != null && !paused) putCircleBack() }, 300); return }
+        if (st == null) {
+            session = null
+            // No Step: the guide goes away once the answer has been heard (longer when it points at something)
+            main.postDelayed({ if (session == null && circle == null) overlay.guideRest() }, if (r.has("point")) 7000L else 2500L)
+            return
+        }
+        if (kind == "resume") {
+            // With a pointed answer, the Circle comes back once the answer has been heard (the `then` above).
+            if (!r.has("point")) main.postDelayed({ if (session != null && !paused) putCircleBack() }, 300)
+            return
+        }
+        if (kind == "replay") {
+            // "फिर से बताओ": the same Step, and the guide flies to it again from the Help handle
+            val again = JSONObject(st.toString()).put("kind", st.optString("replay_of", "tap"))
+            showStep(again); overlay.guideReplay(); return
+        }
         showStep(st)
     }
 
     private fun showStep(st: JSONObject) {
         val kind = st.optString("kind")
-        if (kind != "done" && kind != "stop" && ScreenReader.isPayment(ScreenReader.dump(this))) {
+        // Build 10: DigiLocker's own PIN screen counts as a PIN pad (so it never leaves the phone), not as a payment.
+        if (ScreenReader.stopsDrawing(kind, taskId, ScreenReader.dump(this))) {
             // The phone checks too: whatever the Brain said, nothing is drawn over a payment screen.
             gen++; session = null; circle = null; lastTap = null; overlay.clearCircle(); overlay.clearArrow()
             overlay.showCaption(PAYMENT_LINE); voice.say(PAYMENT_LINE); overlay.setActive(false)
@@ -258,10 +335,30 @@ class HelperService : AccessibilityService() {
                     circle = rect; overlay.keepButtonClear(rect); overlay.showCircle(rect)
                 }
             }
-            "question" -> { overlay.clearCircle(); overlay.clearArrow() }  // she answers by voice; the phone stays still
-            "wait" -> { overlay.clearCircle(); overlay.clearArrow(); schedule(3000) }  // look again quietly, no arrow
-            "done", "stop" -> { gen++; session = null; circle = null; lastTap = null; overlay.clearCircle(); overlay.clearArrow(); overlay.setActive(false); main.postDelayed({ if (session == null && doneFor == null) overlay.clearCaption() }, 8000) }
-            else -> { overlay.clearCircle(); overlay.showArrow(st.optString("kind")); schedule(6000) }  // look again quietly
+            // Build 9: the Circle on Pay, and the Task kept so that switching Helper on again carries on. Nothing is
+            // scheduled: she is about to switch Helper off (both volume keys) and press Pay herself.
+            "pause" -> {
+                lastTap = st; overlay.clearArrow()
+                session?.let { Prefs.setPausedTask(this, it, taskId) }
+                val b = st.optJSONArray("bounds")
+                if (b != null && b.length() == 4) {
+                    val rect = Rect(b.getInt(0), b.getInt(1), b.getInt(2), b.getInt(3))
+                    circle = rect; overlay.keepButtonClear(rect); overlay.showCircle(rect)
+                }
+            }
+            "question" -> { overlay.clearCircle(); overlay.clearArrow(); circle = null }
+            // Build 8: the PIN pad. Nothing is drawn on it; the guide flies to the corner and shuts its eyes.
+            // Build 8: a screen Google Pay hides from Helper. Words only (nothing to point at); look again now and then.
+            "blind" -> { overlay.clearCircle(); overlay.clearArrow(); circle = null; lastTap = null; overlay.guideRest(); schedule(4000) }
+            "shy" -> { overlay.clearCircle(); overlay.clearArrow(); circle = null; lastTap = null; overlay.guideShy(); schedule(3000) }  // she answers by voice; the phone stays still
+            "wait" -> { overlay.clearCircle(); overlay.clearArrow(); circle = null; schedule(3000) }  // look again quietly, no arrow
+            "done", "stop" -> {
+                Prefs.clearPausedTask(this)
+                gen++; session = null; taskId = null; circle = null; lastTap = null; overlay.clearCircle(); overlay.clearArrow(); overlay.setActive(false)
+                if (kind == "done") overlay.guideCelebrate() else overlay.guideRest()
+                main.postDelayed({ if (session == null && doneFor == null) overlay.clearCaption() }, 8000)
+            }
+            else -> { overlay.clearCircle(); circle = null; overlay.guideRest(); overlay.showArrow(st.optString("kind")); schedule(6000) }  // look again quietly
         }
     }
 
@@ -290,7 +387,8 @@ class HelperService : AccessibilityService() {
     private fun sendDone(sid: String, text: String) {
         if (doneFor != sid) return
         io.execute {
-            val r = runCatching { brain.feedback(sid, text, Prefs.logConsent(this) == true) }
+            // Build 11: her answer is a yes or a no; no digit of it leaves the phone.
+            val r = runCatching { brain.feedback(sid, Secrets.redactSpeech(text, true), Prefs.logConsent(this) == true) }
             main.post {
                 if (doneFor != sid) return@post
                 val j = r.getOrNull()
@@ -298,7 +396,7 @@ class HelperService : AccessibilityService() {
                 val say = j.optString("say")
                 val again = j.optBoolean("listen")
                 if (!again) doneFor = null
-                val share = j.optBoolean("share") && !ScreenReader.isPayment(ScreenReader.dump(this))
+                val share = ScreenReader.mayOfferShare(j.optBoolean("share")) { ScreenReader.dump(this) }
                 overlay.showCaption(say, top = share)
                 voice.say(say, when { again -> ({ if (doneFor == sid) listenDone(sid) }); share -> ({ if (overlay.hasButton("share")) voice.say(Share.OFFER) }); else -> null })
                 if (share) offerShare()
@@ -329,6 +427,7 @@ class HelperService : AccessibilityService() {
     private fun offline(t: Throwable) {
         Log.w(TAG, "brain unreachable", t)
         paused = false
+        if (circle == null) overlay.guideRest()
         overlay.showCaption("Helper अभी जुड़ नहीं पा रहा। थोड़ी देर में फिर से \"मदद\" दबाइए।")
         if (session != null) schedule(4000)
     }

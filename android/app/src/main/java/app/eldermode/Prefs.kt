@@ -19,6 +19,10 @@ object Prefs {
     fun helperVoice(c: Context) = p(c).getBoolean("helperVoice", true)
     fun setHelperVoice(c: Context, on: Boolean) = p(c).edit().putBoolean("helperVoice", on).apply()
 
+    /** Build 8: the glide guide (on) or only the ring (off, "सिर्फ़ गोला"). */
+    fun guideOn(c: Context) = p(c).getBoolean("guide", true)
+    fun setGuideOn(c: Context, on: Boolean) = p(c).edit().putBoolean("guide", on).apply()
+
     /** D3b/D12: may the Helper keep, as text, what it could not do? Asked once at setup. Null until she answers. */
     fun logConsent(c: Context): Boolean? = if (p(c).contains("logConsent")) p(c).getBoolean("logConsent", false) else null
     fun setLogConsent(c: Context, on: Boolean) = p(c).edit().putBoolean("logConsent", on).apply()
@@ -29,5 +33,16 @@ object Prefs {
     fun familyKey(c: Context): String = p(c).getString("familyKey", null) ?: java.security.SecureRandom().let { r ->
         android.util.Base64.encodeToString(ByteArray(24).also { r.nextBytes(it) }, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
             .also { p(c).edit().putString("familyKey", it).apply() } }
+    /** Build 9: the Task she paused Helper in (Google Pay blocks payments while Helper is on). Kept for 20 minutes so
+     *  that switching Helper on again carries on the same Task. Read once: taking it clears it. */
+    fun setPausedTask(c: Context, session: String, task: String?) =
+        p(c).edit().putString("pausedSession", session).putString("pausedTask", task).putLong("pausedAt", System.currentTimeMillis()).apply()
+    fun clearPausedTask(c: Context) = p(c).edit().remove("pausedSession").remove("pausedTask").remove("pausedAt").apply()
+    fun takePausedTask(c: Context): Pair<String, String?>? {
+        val sid = p(c).getString("pausedSession", null); val task = p(c).getString("pausedTask", null)
+        val fresh = System.currentTimeMillis() - p(c).getLong("pausedAt", 0) < 20 * 60_000
+        clearPausedTask(c)
+        return if (sid != null && fresh) sid to task else null
+    }
     fun familyLink(c: Context) = brainUrl(c).trimEnd('/') + "/family?d=" + familyId(c) + "&k=" + familyKey(c)
 }
