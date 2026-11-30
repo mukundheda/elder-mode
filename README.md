@@ -30,15 +30,52 @@ The same command runs the Brain anywhere (a laptop or a server): `docker compose
 (written Steps that match button labels, not screen positions). Add your own `ANTHROPIC_API_KEY` in `.env`
 (copy `.env.example`) for Live reading by Claude.
 
+## Settings (environment variables)
+
+None is required: `docker compose up` with no `.env` runs the whole main screen and the Pretend phone. To change a
+setting, copy `.env.example` to `.env` and fill in only what you need. Two of them are service keys (marked below), and `FEEDBACK_KEY` is a password you make up; never commit
+`.env`.
+
+| Variable | Key? | Default | What it does |
+|---|---|---|---|
+| `THINKER` | no | `auto` | Who does Live reading: `auto`, `claude`, `anthropic` or `lesson` (no AI). `auto` picks the `claude` CLI if it is installed, else `anthropic` if `ANTHROPIC_API_KEY` is set, else `lesson`. |
+| `ANTHROPIC_API_KEY` | **yes** | empty | Your Anthropic API key, for Live reading by Claude through the API. |
+| `ANTHROPIC_MODEL` | no | `claude-haiku-5-5` | The model the `anthropic` thinker calls. |
+| `CLAUDE_MODEL` | no | `haiku` | The model the `claude` CLI thinker uses. |
+| `CLAUDE_CWD` | no | `/tmp` | The folder the `claude` CLI thinker runs in (keep it empty of project files). |
+| `DAILY_CAP` | no | `300` | Thinker calls allowed per day; after that every Step uses the Fixed lesson. |
+| `PORT` | no | `8787` | The port the Brain listens on. In docker leave it at 8787: `docker-compose.yml` maps 8787 to 8787. |
+| `BRAIN_DATA` | no | `brain/data` (`/data` in docker) | Where the Brain keeps its cap counter and step log. |
+| `DUMP_DIR` | no | empty | A folder to save every screen the phone sends (to grow the test fixtures). |
+| `APK_PATH` | no | `brain/app.apk` (`.env.example` sets `../release/helper.apk`; docker uses `/release/helper.apk`) | The Android app the main screen offers for download. Missing: the main screen says the app is not built yet. |
+| `PUBLIC_URL` | no | empty (guessed) | The address a phone on the same Wi-Fi opens from the QR code. Inside docker, set it to `http://<your computer's Wi-Fi address>:8787`. |
+| `VOICE` | no | `auto` | `auto`, `elevenlabs` or `phone`. `auto` uses ElevenLabs when a key is set, else the phone's own voice. |
+| `ELEVENLABS_API_KEY` | **yes** | empty | Your ElevenLabs key, for the Brain's Hindi voice. |
+| `ELEVENLABS_KEY_FILE` | no (a path to a file that holds the key) | empty | Use instead of `ELEVENLABS_API_KEY` to keep the key in a file. Outside docker only: the compose file does not mount it. |
+| `ELEVENLABS_VOICE_ID` | no | `PxwkR1hvdP8F80sNTjMh` (Palak M, Hindi) | The ElevenLabs voice. |
+| `ELEVENLABS_MODEL` | no | `eleven_multilingual_v2` | The ElevenLabs model. |
+| `ELEVENLABS_TIMEOUT` | no | `8` | Seconds to wait for ElevenLabs before the phone's voice speaks instead. |
+| `TTS_DAILY_CHARS` | no | `20000` | New characters voiced per day; past it the phone's own voice speaks. Lines already voiced are cached and free. |
+| `FEEDBACK_KEY` | a password you make up | empty | Opens the /feedback page from other computers as `/feedback?key=<key>`. Empty: it opens only on the Brain's own computer. Inside docker you will likely need to set it, because requests reach the container from docker's network, not from the computer itself (not tested). |
+
+**Live reading inside docker needs `ANTHROPIC_API_KEY`.** The `claude` thinker runs the Claude Code CLI, which is not in
+the docker image (it is `python:3.12-slim` with the Brain only). So inside docker, `THINKER=auto` uses the API key if
+you set one, and otherwise the Fixed lesson. The `claude` thinker works only when you run the Brain outside docker on
+a computer where `claude` is installed and signed in.
+
+**The Brain has no sign-in.** Anyone who can reach its port can use it, so keep it on your own Wi-Fi, never on the open
+internet as it is.
+
 ## The parts
 
 - `android/`: the Helper app (Kotlin). An accessibility service reads the screen; overlays draw the Help button,
-  the Circle, an arrow for swipes, and a caption. Hindi speech in and out uses the phone's own voice.
+  the Circle, an arrow for swipes, and a caption. Hindi speech in uses Android's built-in speech recognition (on most phones Google's
+  speech service); speech out uses the phone's own voice, or the Brain's ElevenLabs voice when a key is set.
   Build: `cd android && ./gradlew assembleDebug`. A built copy is in `release/helper.apk`.
 - `brain/`: the Brain (Python, standard library only). `POST /ask` turns her Ask into a Task and returns the first
   Step; `POST /step` returns the next Step for the current screen. It checks every thinker answer: the button must
-  exist on her screen and be tappable, the Circle uses the screen's own coordinates, payment screens never get a
-  Circle, and Wi-Fi counts as done only when the phone reports it connected.
+  exist on her screen and be tappable, the Circle uses the screen's own coordinates, nothing that pays or sends gets a Circle before
+  her two yeses in the money Task (below) and the PIN pad never does, and Wi-Fi counts as done only when the phone reports it connected.
 - Talking and getting unstuck: tapping the Help button mid-Task pauses the Circle; any question gets one or two plain
   Hindi lines, then the Circle comes back. After the Wi-Fi Task the Helper checks the phone itself (connected and the
   internet really working). If not, it walks a short fix list one thing at a time: airplane mode off, Wi-Fi off and on,
@@ -64,7 +101,7 @@ The same command runs the Brain anywhere (a laptop or a server): `docker compose
 - During a Task she can say "रहने दो" (stop), "फिर से बताओ" (say the last Step again), or ask for another Task.
 - The money Task (send money to a person on Google Pay). Helper points, she presses; it never presses Pay, never
   reads or hears the PIN. Pay is pointed at only after two yeses from her: to the person's name as the app shows it,
-  and to the name and amount read back. Only a clear हाँ counts as yes for money. Phone and account numbers are
+  and to the name and amount read back. Only an explicit yes (हाँ, yes, सही) counts as yes for money; "ok" or "ठीक है" does not. Phone and account numbers are
   never spoken or logged. Done only when the app shows the payment went through.
 - Google Pay hides its amount, bank and PIN screens from accessibility apps, and blocks a payment while an
   unverified accessibility app (Helper, installed outside the Play Store) is on. So on the person's page, after the
@@ -89,4 +126,5 @@ A typed Ask for testing (debug build only): `adb shell am broadcast -a app.elder
 
     cd brain && python3 -m unittest discover -s tests
 
-Tests run on saved screen dumps: hand-made Pixel and Samsung layouts, plus real dumps from a Pixel 8 Pro and an emulator.
+Tests run on saved screens: most are hand-made from Pixel and Samsung layouts, some using labels read from an emulator,
+and one is a real Google Pay home screen from a Pixel, with names replaced. The docker build runs this suite too.
