@@ -57,6 +57,7 @@ setting, copy `.env.example` to `.env` and fill in only what you need. Two of th
 | `ELEVENLABS_TIMEOUT` | no | `8` | Seconds to wait for ElevenLabs before the phone's voice speaks instead. |
 | `TTS_DAILY_CHARS` | no | `20000` | New characters voiced per day; past it the phone's own voice speaks. Lines already voiced are cached and free. |
 | `FEEDBACK_KEY` | a password you make up | empty | Opens the /feedback page from other computers as `/feedback?key=<key>`. Empty: it opens only on the Brain's own computer. Inside docker you will likely need to set it, because requests reach the container from docker's network, not from the computer itself (not tested). |
+| `BRAIN_KEY` | a password you make up | empty | Optional sign-in. Empty: the Brain is open, as on your own Wi-Fi or in docker. Set: asking, steps, voice and her answers need the `X-Brain-Key` header, so the Android app must be built with the same key (`BRAIN_KEY=... ./gradlew assembleRelease`). Pages, `/health` and the family share are unchanged. |
 
 **Live reading inside docker needs `ANTHROPIC_API_KEY`.** The `claude` thinker runs the Claude Code CLI, which is not in
 the docker image (it is `python:3.12-slim` with the Brain only). So inside docker, `THINKER=auto` uses the API key if

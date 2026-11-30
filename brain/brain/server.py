@@ -318,6 +318,18 @@ def may_see_feedback(client, query, env=os.environ, headers=None):
         return False
     return client in ("127.0.0.1", "::1")
 
+GATED_POSTS = ("/ask", "/step", "/speak", "/feedback")
+
+def brain_key_ok(headers, env=os.environ):
+    """BRAIN_KEY (30 Nov): optional sign-in so a family's Brain can sit on the internet. Unset, the Brain stays
+    open (docker compose up with no keys). Set, asking, steps, voice and her answers need the X-Brain-Key header."""
+    key = env.get("BRAIN_KEY") or ""
+    if not key:
+        return True
+    import hmac
+    got = (headers or {}).get("X-Brain-Key") or ""
+    return hmac.compare_digest(got.encode(), key.encode())
+
 def lan_url():
     """The address a phone on the same Wi-Fi opens: PUBLIC_URL if set, else this computer's own LAN address.
     Inside docker the guess is the container's address, so the main screen lets you type the right one."""
@@ -483,6 +495,8 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/pretend":
             return self._send(200, (HERE / "static" / "pretend.html").read_bytes(), "text/html; charset=utf-8")
         if p == "/app.apk":
+            if os.environ.get("BRAIN_KEY"):   # Codex round 1: a keyed Brain never serves the app that would carry its key
+                return self._send(404, {"error": "this Brain gives its app to families privately"})
             apk = Path(os.environ.get("APK_PATH", HERE.parent / "app.apk"))
             if apk.exists():
                 return self._send(200, apk.read_bytes(), "application/vnd.android.package-archive")
@@ -495,6 +509,9 @@ class Handler(BaseHTTPRequestHandler):
         code, r = handle("GET", p, None, self.st)
         self._send(code, r)
     def do_POST(self):
+        if self.path.split("?")[0] in GATED_POSTS and not brain_key_ok(self.headers):
+            self.close_connection = True
+            return self._send(401, {"error": "this Brain needs its key (BRAIN_KEY)"})
         try:
             n = int(self.headers.get("content-length") or 0)
         except ValueError:

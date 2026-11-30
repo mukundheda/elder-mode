@@ -32,7 +32,7 @@ class HelperService : AccessibilityService() {
     internal lateinit var overlay: Overlay
     private lateinit var voice: Voice
     private var family: Family? = null
-    private val brain = BrainClient { Prefs.brainUrl(this) }
+    private val brain = BrainClient({ Prefs.brainUrl(this) }, { Prefs.brainKey(this) })
     private var session: String? = null
     private var taskId: String? = null   // build 8: the UPI Task draws inside a UPI app; every other Task stops there
     private var circle: Rect? = null

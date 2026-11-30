@@ -6,6 +6,9 @@ object Prefs {
     private fun p(c: Context) = c.getSharedPreferences("helper", Context.MODE_PRIVATE)
     fun brainUrl(c: Context): String = p(c).getString("brain", null) ?: BuildConfig.BRAIN_URL
     fun setBrainUrl(c: Context, url: String) = p(c).edit().putString("brain", url.trim()).apply()
+    /** BRAIN_KEY: sent as X-Brain-Key when set. Built into the app for a family; empty for an open Brain. */
+    fun brainKey(c: Context): String = p(c).getString("brainKey", null) ?: BuildConfig.BRAIN_KEY
+    fun keyHeader(c: Context, conn: java.net.HttpURLConnection) { brainKey(c).takeIf { it.isNotEmpty() && BrainClient.keyAllowed(brainUrl(c)) }?.let { conn.setRequestProperty("X-Brain-Key", it) } }
 
     /** Who the Helper speaks to: "maa" or "papa". Asked once at setup, never guessed. Null until chosen. */
     fun listener(c: Context): String? = p(c).getString("listener", null)?.takeIf { it == "maa" || it == "papa" }

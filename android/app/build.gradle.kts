@@ -11,6 +11,8 @@ android {
         // Where the Brain lives. 127.0.0.1 works over USB with `adb reverse tcp:8787 tcp:8787`,
         // which keeps working while Wi-Fi is off (the Wi-Fi Task turns it off on purpose).
         buildConfigField("String", "BRAIN_URL", "\"${System.getenv("BRAIN_URL") ?: "http://127.0.0.1:8787"}\"")
+        // BRAIN_KEY (30 Nov): the family Brain's key, built in so nobody types it. Empty = an open Brain (docker, no keys).
+        buildConfigField("String", "BRAIN_KEY", "\"${System.getenv("BRAIN_KEY") ?: ""}\"")
     }
     buildFeatures { buildConfig = true }
     buildTypes { release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("debug") } }

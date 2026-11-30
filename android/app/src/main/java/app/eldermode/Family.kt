@@ -48,6 +48,7 @@ class Family(private val svc: HelperService, private val overlay: Overlay, priva
         val c = URL(Prefs.brainUrl(svc).trimEnd('/') + path).openConnection() as HttpURLConnection
         c.connectTimeout = 4000; c.readTimeout = 8000; c.requestMethod = "POST"; c.doOutput = true
         c.setRequestProperty("content-type", "application/json; charset=utf-8")
+        Prefs.keyHeader(svc, c)   // BRAIN_KEY
         c.outputStream.use { it.write(body.toString().toByteArray()) }
         val text = (if (c.responseCode < 400) c.inputStream else c.errorStream).bufferedReader().readText()
         JSONObject(text).put("_code", c.responseCode)

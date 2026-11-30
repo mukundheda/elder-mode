@@ -67,6 +67,7 @@ class Voice(private val ctx: Context, private val brainUrl: () -> String = { "" 
         val c = java.net.URL(brainUrl().trimEnd('/') + "/speak").openConnection() as java.net.HttpURLConnection
         c.connectTimeout = 3000; c.readTimeout = 9000; c.requestMethod = "POST"; c.doOutput = true
         c.setRequestProperty("content-type", "application/json; charset=utf-8")
+        Prefs.keyHeader(ctx, c)   // BRAIN_KEY
         c.outputStream.use { it.write(org.json.JSONObject().put("text", text).toString().toByteArray()) }
         if (c.responseCode != 200) return null   // 204: the Brain has no Helper voice for it, the phone speaks
         val f = java.io.File(ctx.cacheDir, "say-${System.nanoTime()}.mp3")
