@@ -349,7 +349,7 @@ class Round4(Base):
 
 class CanTeach(unittest.TestCase):
     def test_cannot_line_and_prompt_name_every_task(self):
-        for w in ["Wi-Fi", "आवाज़", "रोशनी", "जगह", "वीडियो कॉल", "फ़ोटो"]:
+        for w in ["Wi-Fi", "आवाज़", "रोशनी", "जगह", "video call", "photo"]:
             self.assertIn(w, lines.CANNOT)
         p = thinkers.build_answer_prompt("x", None, "x")
         for w in ["volume", "brightness", "storage", "video call", "photo"]:

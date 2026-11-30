@@ -17,9 +17,9 @@ import java.util.concurrent.Executors
 class HelperService : AccessibilityService() {
     companion object {
         var instance: HelperService? = null; const val TAG = "Helper"
-        const val FILLER = "एक सेकंड, देख रही हूँ…"
+        const val FILLER = "एक second, देख रही हूँ…"
         const val DONE_Q = "काम हो गया? हाँ या नहीं बोलिए।"   // the Brain's lines.DONE_Q (D12)
-        const val PAYMENT_LINE = "यह पैसे भरने वाली स्क्रीन है। यहाँ मैं मदद नहीं करूँगी। किसी अपने से पूछ कर ही आगे बढ़िए।"
+        const val PAYMENT_LINE = "यह पैसे भरने वाली screen है। यहाँ मैं मदद नहीं करूँगी। किसी अपने से पूछ कर ही आगे बढ़िए।"
         /** Brings the Help button back (the notice, or opening the Helper app). */
         fun unhide(ctx: Context) {
             Prefs.setButtonHidden(ctx, false); HelpNotice.cancel(ctx)
@@ -57,6 +57,7 @@ class HelperService : AccessibilityService() {
         instance = this
         overlay = Overlay(this, { onHelp() }, { tryHide() })
         voice = Voice(this) { Prefs.brainUrl(this) }
+        voice.onLineEnd = { overlay.captionSpoken() }
         if (Prefs.buttonHidden(this)) HelpNotice.post(this) else overlay.showHelpButton()
         // Build 9: she paused Helper (both volume keys) to pay in Google Pay and has switched it on again: same Task.
         Prefs.takePausedTask(this)?.let { (sid, task) ->
@@ -130,7 +131,7 @@ class HelperService : AccessibilityService() {
     /** D1: she dropped the Help button on the X. Hidden only if the notice can bring it back. */
     private fun tryHide(): Boolean {
         if (!HelpNotice.allowed(this)) {
-            overlay.showCaption("बटन छुपाने के लिए पहले Helper ऐप में सूचना (notification) की अनुमति दें।")
+            overlay.showCaption("button छुपाने के लिए पहले Helper app में notification की अनुमति दें।", spoken = false)
             return false
         }
         Prefs.setButtonHidden(this, true); HelpNotice.post(this)
@@ -171,11 +172,18 @@ class HelperService : AccessibilityService() {
     }
 
     private fun listenNow(prompt: String) {
-        overlay.setListening(true)
         overlay.showCaption(prompt)
+        // His Pixel test, 30 Nov: the press must SAY its question, then listen (the mic opens after the line ends).
+        val g = gen
+        voice.say(prompt) { if (g == gen) listenAfterPrompt() }
+    }
+
+    private fun listenAfterPrompt() {
+        overlay.setListening(true)
         voice.listen({ text -> overlay.setListening(false); ask(text) }, { err ->
             overlay.setListening(false)
-            overlay.showCaption("मैं सुन नहीं पाई। फिर से \"मदद\" दबाकर बोलिए।")
+            val miss = "मैं सुन नहीं पाई। फिर से \"मदद\" दबाकर बोलिए।"
+            overlay.showCaption(miss); voice.say(miss)
             Log.w(TAG, "listen failed $err")
             // No answer to give: look at the screen again through the Brain (which stops on a payment screen)
             // rather than putting a stored Circle back on a screen that may have changed.
@@ -197,7 +205,7 @@ class HelperService : AccessibilityService() {
             val who = Prefs.listener(this)!!
             val g = ++gen
             lastTapped = null
-            overlay.showCaption(FILLER)   // round 4: one line while thinking
+            overlay.showCaption(FILLER, spoken = false, stay = true)   // round 4: one line while thinking
             val dump = ScreenReader.dump(this)
             val scr = ScreenReader.forBrain(dump)
             pinTaps.saw(ScreenReader.isPin(scr))
@@ -235,7 +243,7 @@ class HelperService : AccessibilityService() {
     /** Who the Helper speaks to is asked once at setup and never guessed: until it is set, open setup. */
     private fun needsListener(): Boolean {
         if (Prefs.listener(this) != null) return false
-        overlay.showCaption("पहले Helper ऐप में बताइए: मैं आपसे कैसे बात करूँ, माँ या पापा?")
+        overlay.showCaption("पहले Helper app में बताइए: मैं आपसे कैसे बात करूँ, माँ या पापा?", spoken = false)
         startActivity(android.content.Intent(this, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
         return true
     }
@@ -285,7 +293,9 @@ class HelperService : AccessibilityService() {
         if (fb != null && say.isNotEmpty() && (say != lastSay || first)) doneFor = fb
         if (say.isNotEmpty()) {
             // Only a Step that shows her where to press may be cut to its last sentence; a question never is.
-            overlay.showCaption(say, targetLow || kind == "home" || share, trim = kind in setOf("tap", "swipe_down", "home", "back", "scroll"))
+            val sayNow = fresh || kind == "replay" || r.optBoolean("replay")
+            // 30 Nov: a line said once fades; looking again must not put it back silently (CaptionFade)
+            overlay.showCaption(say, targetLow || kind == "home" || share, trim = kind in setOf("tap", "swipe_down", "home", "back", "scroll"), spoken = sayNow)
             val then: (() -> Unit)? = when {
                 listenAfter -> ({ if (session != null) listenNow(st.optString("hint").ifEmpty { "बोलिए: हाँ या नहीं?" }) })
                 share -> ({ if (overlay.hasButton("share")) voice.say(Share.OFFER) })
@@ -293,7 +303,7 @@ class HelperService : AccessibilityService() {
                 kind == "resume" && r.has("point") -> ({ if (session != null && !paused) putCircleBack() })
                 else -> null
             }
-            if (fresh || kind == "replay" || r.optBoolean("replay")) speak(say, then)
+            if (sayNow) speak(say, then)
             lastSay = say
         }
         if (share) offerShare()
@@ -428,7 +438,7 @@ class HelperService : AccessibilityService() {
         Log.w(TAG, "brain unreachable", t)
         paused = false
         if (circle == null) overlay.guideRest()
-        overlay.showCaption("Helper अभी जुड़ नहीं पा रहा। थोड़ी देर में फिर से \"मदद\" दबाइए।")
+        overlay.showCaption("Helper अभी जुड़ नहीं पा रहा। थोड़ी देर में फिर से \"मदद\" दबाइए।", spoken = false)
         if (session != null) schedule(4000)
     }
 }

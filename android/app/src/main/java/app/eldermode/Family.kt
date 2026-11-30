@@ -69,8 +69,8 @@ class Family(private val svc: HelperService, private val overlay: Overlay, priva
         if (ScreenReader.isPrivate(ScreenReader.dump(svc))) { answer(false); return }
         state = "asking"; name = who; val asking = ++asks
         svc.clearShare()   // one set of big buttons at a time
-        val q = "$who आपकी स्क्रीन देखकर मदद करना चाहते हैं। देखने दें?"
-        overlay.showCaption(q, top = true)
+        val q = "$who आपकी screen देखकर मदद करना चाहते हैं। देखने दें?"
+        overlay.showCaption(q, top = true, stay = true)   // stays while the yes/no buttons are up
         overlay.showButton("family_no", "नहीं", green = false, bottomDp = 40, onTap = { answer(false) })
         overlay.showButton("family_yes", "हाँ, मदद करो", green = true, bottomDp = 124, onTap = { answer(true) })
         voice.say(q)
@@ -90,9 +90,9 @@ class Family(private val svc: HelperService, private val overlay: Overlay, priva
 
     private fun goLive() {
         state = "live"
-        overlay.showButton("family_banner", "$name आपकी स्क्रीन देख रहे हैं · बंद करें", green = false, bottomDp = 36,
+        overlay.showButton("family_banner", "$name आपकी screen देख रहे हैं · बंद करें", green = false, bottomDp = 36,
             onTap = { end(sayIt = true) }, top = true, widthFrac = 0.94f)
-        voice.say("ठीक है। $name अब आपकी स्क्रीन देख रहे हैं। बंद करना हो तो ऊपर की पट्टी दबाइए।")
+        voice.say("ठीक है। $name अब आपकी screen देख रहे हैं। बंद करना हो तो ऊपर की पट्टी दबाइए।")
         main.removeCallbacks(tick); main.postDelayed(tick, 600)
     }
 
@@ -101,7 +101,7 @@ class Family(private val svc: HelperService, private val overlay: Overlay, priva
         val was = state
         state = "idle"; overlay.clearButton("family_banner"); clearPoint()
         if (was == "live") run { post("/family/end", JSONObject().put("by", "phone")) }
-        if (sayIt && was == "live") voice.say("स्क्रीन दिखाना बंद हो गया।")
+        if (sayIt && was == "live") voice.say("screen दिखाना बंद हो गया।")
         main.removeCallbacks(tick); if (!stopped) main.postDelayed(tick, 4000)
     }
 

@@ -28,7 +28,7 @@ object HelpNotice {
     fun post(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel("help") != null) nm.deleteNotificationChannel("help")
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "मदद बटन", NotificationManager.IMPORTANCE_HIGH).apply {
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "मदद button", NotificationManager.IMPORTANCE_HIGH).apply {
             setSound(null, null); enableVibration(false)
         })
         val show = Intent(ctx, ShowHelpReceiver::class.java).setAction(SHOW)
@@ -36,7 +36,7 @@ object HelpNotice {
         val n = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("मदद चाहिए? टैप करें")
-            .setContentText("यहाँ दबाइए, मदद बटन वापस आ जाएगा।")
+            .setContentText("यहाँ दबाइए, मदद button वापस आ जाएगा।")
             .setContentIntent(PendingIntent.getBroadcast(ctx, 0, show, flags))
             // If she swipes the notice away it comes back: otherwise the Help button would be lost.
             .setDeleteIntent(PendingIntent.getBroadcast(ctx, 1, Intent(ctx, ShowHelpReceiver::class.java).setAction(REPOST), flags))

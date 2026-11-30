@@ -185,7 +185,7 @@ class IdScreenOutsideItsTask(Base):
     def test_the_line_is_fixed_and_hers(self):
         self.assertIn("मैं", lines.ID_HOME)
         self.assertIn("पढ़ती", lines.ID_HOME)   # feminine first person, as every Helper line
-        self.assertIn("होम", lines.ID_HOME)
+        self.assertIn("Home", lines.ID_HOME)
         self.assertNotRegex(lines.ID_HOME, r"[0-9{}]")
 
 # ------------------------------------------------------------------------------------ P5, P23: the proof of payment

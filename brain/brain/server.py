@@ -181,6 +181,17 @@ def _point(scr, node):
         return None
     return n.get("bounds") if n and n.get("bounds") else None
 
+def _understand(st, ask):
+    """His ask, 30 Nov: no fixed words matched, so the model names which Task she means (or None). Charged to the cap."""
+    from . import thinkers
+    if task.is_what_is(ask) or not st.cap.take():
+        return None
+    try:
+        t = st.thinker.classify(ask)
+    except Exception:
+        return None
+    return t if t in thinkers.TASK_MEANINGS else None
+
 def _talk(st, ask, task_id, scr, listener, out=None):
     """D4/D3: (say, cannot). say is one or two plain lines, or None when there is no answer to give.
     `out` (a dict) gets "point": the bounds of the thing the answer is about, for the guide."""
@@ -378,6 +389,8 @@ def _handle(method, path, body, st):
                  or bool(live and live["task"] == "digilocker"))
         ask = secret.redact(ask, ident)
         t = task.task_from_ask(ask)
+        if t is None and not live and ask.strip() and not task.is_replay(ask) and not task.is_abandon(ask):
+            t = _understand(st, ask)
         if t == "scam":
             # Build 9: a one-off answer from fixed rules, never a Task and never a Circle. Mid-Task, the Task carries on.
             # Codex round 2: on a payment screen (any app, any Task, the money Task too) it is the payment stop and

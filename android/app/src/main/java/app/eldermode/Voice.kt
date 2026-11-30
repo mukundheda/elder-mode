@@ -36,7 +36,11 @@ class Voice(private val ctx: Context, private val brainUrl: () -> String = { "" 
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     /** Speaks `text`; `then` runs on the main thread once it has been spoken (used to listen for her answer). */
-    fun say(text: String, then: (() -> Unit)? = null) {
+    /** Runs on the main thread each time a line has been said to the end (the caption fades after it). */
+    var onLineEnd: (() -> Unit)? = null
+
+    fun say(text: String, after: (() -> Unit)? = null) {
+        val then: () -> Unit = { onLineEnd?.invoke(); after?.invoke() }
         afterSay.clear()  // QUEUE_FLUSH drops any earlier line, and with it whatever was to follow it
         val token = ++spoken
         stopPlayer(); tts?.stop()

@@ -24,9 +24,10 @@ Pick the ONE element they should tap next to move this Task forward. Rules:
 - If the Task is finished on this screen, use kind "done".
 - "say" is ONE short, warm Hindi sentence in Devanagari (under 15 words). THEY tap, so tell them: "... दबाइए".
 - You speak to a {person}: Hindi words that agree with the listener use {form} forms ({example}). Your own words about yourself stay feminine ("मैं देख रही हूँ").
+- Write English words and English names in English letters inside the Hindi sentence (phone, message, button, app, link, screen, WhatsApp, Google Pay, PIN), never in Devanagari. Keep real Hindi words in Hindi.
 - Never say you are tapping, turning on or doing anything yourself. Use the word दबाइए, not टैप.
-- Name the button by the words printed on it, in quotes. For a switch with no words, say "Wi-Fi के सामने वाला बटन". Never write "Switch", "on/off", "tappable", ids or y= in "say".
-- They see a ring (गोला) around the button, so you may say "गोले वाला बटन".
+- Name the button by the words printed on it, in quotes. For a switch with no words, say "Wi-Fi के सामने वाला button". Never write "Switch", "on/off", "tappable", ids or y= in "say".
+- They see a ring (गोला) around the button, so you may say "गोले वाला button".
 Reply with JSON only: {{"kind": "tap|pick|swipe_down|home|back|scroll|done", "node": <id or null>, "say": "<Hindi>"}}"""
 
 TASK_NAMES = {"wifi": "turn on Wi-Fi and connect to their home network",
@@ -112,6 +113,32 @@ def build_prompt(task_id, ask, compact, history, listener="maa"):
     return PROMPT.format(person=person, form=form, example=example, ask=ask or "-", task=TASK_NAMES.get(task_id, task_id),
                          goal=TASK_GOALS.get(task_id, "-"), history=h, screen=compact)
 
+# His ask, 30 Nov: understand what she means, not exact words. The model only NAMES a Task from this list; the
+# Task's steps stay fixed (no model decides a payment). It sees her words only, never her screen.
+TASK_MEANINGS = {
+    "upi": "send money / make a payment to a person (Google Pay, UPI)",
+    "scam": "check whether a message or call is real or a fraud",
+    "digilocker": "get, open, download or show her Aadhaar card (DigiLocker)",
+    "wifi": "turn on or fix Wi-Fi or internet",
+    "volume": "make the sound louder or softer",
+    "brightness": "make the screen brighter or dimmer",
+    "storage": "free up phone space or memory",
+    "video_call": "make a WhatsApp video call to someone",
+    "photo": "send a photo on WhatsApp to someone",
+}
+
+def build_classify_prompt(ask):
+    opts = "\n".join(f"{k}: {v}" for k, v in TASK_MEANINGS.items())
+    return ("An older person in India said this to a phone helper, in Hindi, Hinglish or English:\n"
+            f"<<<{ask}>>>\n\nWhich ONE of these jobs does she want? Reply with only the job name, or none.\n{opts}\nnone: none of these, or unclear")
+
+def parse_classify(text):
+    t = (text or "").strip().lower()
+    for k in TASK_MEANINGS:
+        if t == k or t.endswith(" " + k) or t.endswith(":" + k):
+            return k
+    return None
+
 class ClaudeCli:
     name = "claude"
     def __init__(self, model=None, timeout=25):
@@ -126,6 +153,8 @@ class ClaudeCli:
         return parse_reply(self._run(build_prompt(task_id, ask, compact, history, listener)))
     def answer(self, question, task_id, compact, listener="maa"):
         return parse_answer(self._run(build_answer_prompt(question, task_id, compact, listener)))
+    def classify(self, ask):
+        return parse_classify(self._run(build_classify_prompt(ask)))
 
 class AnthropicApi:
     name = "anthropic"
@@ -135,6 +164,8 @@ class AnthropicApi:
         return parse_reply(self._run(build_prompt(task_id, ask, compact, history, listener)))
     def answer(self, question, task_id, compact, listener="maa"):
         return parse_answer(self._run(build_answer_prompt(question, task_id, compact, listener)))
+    def classify(self, ask):
+        return parse_classify(self._run(build_classify_prompt(ask)))
     def _run(self, prompt):
         body = json.dumps({"model": self.model, "max_tokens": 300,
                            "messages": [{"role": "user", "content": prompt}]})

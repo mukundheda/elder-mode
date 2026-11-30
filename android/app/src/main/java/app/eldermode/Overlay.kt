@@ -53,7 +53,9 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
     }
 
     private fun guideView(): GuideView = guide ?: GuideView(ctx, dp).also {
-        wm.addView(it, params(WindowManager.LayoutParams.MATCH_PARENT, screenH(), false)); guide = it
+        it.sizeHint = Pair(screenW(), screenH())
+        it.homeOf = { val p = handleParams; Pair(((p?.x ?: screenW()) - 18 * dp), ((p?.y ?: (screenH() * 0.26).toInt()) + handleH / 2f)) }
+        wm.addView(it, params(WindowManager.LayoutParams.MATCH_PARENT, screenH(), false)); guide = it; guideOnTop = true
         val hp = handleParams
         it.idleAt(((hp?.x ?: screenW()) - 18 * dp), ((hp?.y ?: (screenH() * 0.26).toInt()) + handleH / 2f))
         raiseCaption()
@@ -182,7 +184,7 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
         val g = glow ?: GlowView(ctx).also {
             val h = (screenH() * 0.42).toInt()
             wm.addView(it, params(WindowManager.LayoutParams.MATCH_PARENT, h, false).apply { y = screenH() - h })
-            glow = it; it.alpha = 0f; it.start()
+            glow = it; it.alpha = 0f; it.start(); guideOnTop = false
             raiseCaption()
         }
         g.quick = quick
@@ -201,7 +203,7 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
     fun showCircle(r: Rect) {
         clearCircle()
         val d = DimView(ctx, dp, Rect(r))
-        wm.addView(d, params(WindowManager.LayoutParams.MATCH_PARENT, screenH(), false)); dim = d
+        wm.addView(d, params(WindowManager.LayoutParams.MATCH_PARENT, screenH(), false)); dim = d; guideOnTop = false
         d.alpha = 0f; d.animate().alpha(1f).setDuration(500).start()
         if (guideWanted()) { guideTo(r); raiseGuide() } else {
             val pad = (34 * dp).toInt()
@@ -214,8 +216,10 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
         refreshHandle()
     }
 
-    /** Windows of one type stack in the order they were added: a dim or glow added later would grey the pill. */
+    /** Windows of one type stack in the order they were added: a dim or glow added later would grey the pill, or
+     *  Jugnu and its bubble. */
     private fun raiseCaption() {
+        raiseGuide()
         caption?.let { c -> (c.layoutParams as? WindowManager.LayoutParams)?.let { p -> runCatching { wm.removeView(c); wm.addView(c, p) } } }
         for (b in buttons.values) (b.layoutParams as? WindowManager.LayoutParams)?.let { p -> runCatching { wm.removeView(b); wm.addView(b, p) } }
     }
@@ -223,7 +227,13 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
     private var circled = false
 
     /** The guide sits above the dim (a later window of the same type stacks on top). */
-    private fun raiseGuide() { guide?.let { g -> (g.layoutParams as? WindowManager.LayoutParams)?.let { p -> runCatching { wm.removeView(g); wm.addView(g, p) } } } }
+    private var guideOnTop = false
+    /** Only when a window was added over it since: taking the window off and back on every line would flicker. */
+    private fun raiseGuide() {
+        if (guideOnTop) return
+        guide?.let { g -> (g.layoutParams as? WindowManager.LayoutParams)?.let { p -> runCatching { wm.removeView(g); wm.addView(g, p) } } }
+        guideOnTop = true
+    }
 
     fun clearCircle() {
         circled = false
@@ -235,7 +245,21 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
     // ---------------------------------------------------------------- the caption pill
 
     /** One dark glass pill above the gesture bar; at the top when `top` (the target is down there). */
-    fun showCaption(text: String, top: Boolean = false, trim: Boolean = false) {
+    private val fade = CaptionFade()
+    private val fadeMain = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** `spoken`: the line is being said now, and fades a few seconds after it ends (captionSpoken). Otherwise it fades
+     *  on its own a little later. `stay`: never on its own (the family question with its buttons, the "one second" line). */
+    fun showCaption(text: String, top: Boolean = false, trim: Boolean = false, spoken: Boolean = true, stay: Boolean = false) {
+        if (!fade.show(text, spoken, stay)) return
+        if (!spoken && !stay) fadeAfter(fade.silentMs)
+        // Look B (his pick, 30 Nov): Jugnu says the line in a speech bubble that flies with it. The pill stays for when
+        // Jugnu is off (her "सिर्फ़ गोला" choice, or the phone's animations off).
+        if (guideWanted()) {
+            caption?.let { it.animate().cancel(); runCatching { wm.removeView(it) } }; caption = null
+            guideView().say(text, trim); raiseCaption()
+            return
+        }
         val c = caption ?: TextView(ctx).apply {
             setTextColor(Color.WHITE); typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             gravity = Gravity.CENTER; setLineSpacing(0f, 1.1f)
@@ -245,6 +269,9 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
                 .apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; y = (40 * dp).toInt() })
             caption = it
         }
+        // a soft fade in for a new pill; a pill caught mid fade-out comes back to full
+        c.animate().cancel()
+        if (c.alpha < 1f || c.parent == null || c.text.isNullOrEmpty()) { c.alpha = if (c.text.isNullOrEmpty()) 0f else c.alpha; c.animate().alpha(1f).setDuration(220).start() }
         val maxW = screenW() - (32 * dp).toInt()
         c.maxWidth = maxW
         val probe = Paint(c.paint)
@@ -285,16 +312,38 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
         return if (measure(t, size) <= maxW) Fit(t, size, 1) else Fit(t, base, 2)
     }
 
-    fun clearCaption() { caption?.let { runCatching { wm.removeView(it) } }; caption = null }
+    /** The line on the caption has been said: it goes a few seconds later, unless a newer one came. */
+    fun captionSpoken() = fadeAfter(fade.holdMs)
 
-    // ---------------------------------------------------------------- arrows for a Step that is not a tap
+    private fun fadeAfter(ms: Long) {
+        val t = fade.token()
+        fadeMain.postDelayed({ if (fade.due(t)) fadeOutCaption() }, ms)
+    }
+
+    /** His Pixel, 30 Nov: a soft fade, never a blink. A newer caption during the fade takes the pill back (showCaption). */
+    private fun fadeOutCaption() {
+        guide?.unsay(fast = false)
+        val c = caption ?: return
+        c.animate().cancel()
+        c.animate().alpha(0f).setDuration(450).withEndAction { if (caption === c && c.alpha == 0f) removeCaption() }.start()
+    }
+
+    private fun removeCaption() { guide?.unsay(fast = true); caption?.let { it.animate().cancel(); runCatching { wm.removeView(it) } }; caption = null }
+
+    fun clearCaption() { fade.cleared(); removeCaption() }
+
+    // ---------------------------------------------------------------- a Step that is not a tap
 
     private var arrow: TextView? = null
     private var arrowAnim: ValueAnimator? = null
 
-    /** A hint for a Step that is not a tap: an arrow she follows with her finger. */
+    /** A hint for a Step that is not a tap (swipe_down, home, back, scroll). Jugnu shows the move with its hand, looping
+     *  until the screen changes (30 Nov: "Jugnu with hands to point, same as HeyClicky"). The same Step again keeps the
+     *  loop running smoothly. With Jugnu off, an arrow she follows with her finger, as before. */
     fun showArrow(kind: String) {
-        clearArrow()
+        clearArrowGlyph()
+        if (guideWanted()) { guideView().gesture(kind); raiseCaption(); return }
+        guide?.endGesture()   // Jugnu was turned off mid-loop: the arrow takes over, never both
         val (glyph, yFrac) = when (kind) { "swipe_down" -> "⬇" to 0.12; "home" -> "⬇" to 0.82; else -> "⬆" to 0.55 }
         val size = (120 * dp).toInt()
         val a = TextView(ctx).apply {
@@ -307,7 +356,8 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
             addUpdateListener { a.translationY = (it.animatedValue as Float) * 30 * dp * (if (glyph == "⬆") -1 else 1) } }.also { it.start() }
     }
 
-    fun clearArrow() { arrowAnim?.cancel(); arrowAnim = null; arrow?.let { runCatching { wm.removeView(it) } }; arrow = null }
+    fun clearArrow() { clearArrowGlyph(); guide?.endGesture() }
+    private fun clearArrowGlyph() { arrowAnim?.cancel(); arrowAnim = null; arrow?.let { runCatching { wm.removeView(it) } }; arrow = null }
 
     // ---------------------------------------------------------------- big buttons (D3b share, D13 her yes, D13 banner)
 
@@ -334,7 +384,7 @@ class Overlay(private val ctx: Context, private val onHelp: () -> Unit, private 
         val p = params((screenW() * widthFrac).toInt(), WindowManager.LayoutParams.WRAP_CONTENT, true).apply {
             gravity = (if (top) Gravity.TOP else Gravity.BOTTOM) or Gravity.CENTER_HORIZONTAL; y = (bottomDp * dp).toInt()
         }
-        wm.addView(b, p); buttons[slot] = b
+        wm.addView(b, p); buttons[slot] = b; guideOnTop = false
     }
 
     fun clearButton(slot: String) { buttons.remove(slot)?.let { runCatching { wm.removeView(it) } } }

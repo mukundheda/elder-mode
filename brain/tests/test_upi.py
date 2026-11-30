@@ -106,7 +106,7 @@ class Flow(Base):
         a = self.ask("haan", PERSON, session=sid)
         # build 9: Google Pay blocks payments while Helper is on, so Helper points at Pay and asks to be paused first
         self.assertEqual((a["step"]["kind"], a["step"]["node"]), ("pause", 4))
-        self.assertIn("दोनों आवाज़ के बटन", a["say"]); self.assertIn("100 लिखिए", a["say"])
+        self.assertIn("दोनों आवाज़ के button", a["say"]); self.assertIn("100 लिखिए", a["say"])
         # Main, after round 8 (replaces this test's old "tap 6", "tap 8", "tap 9" and the PIN line): after the pause Step
         # Google Pay's visible amount box, amount screen, sheet and PIN pad get only the looking line, on /step too.
         # The pre-pause flow to Pay: test_review9_codex2.Payee; to the PIN line: NeverPay.walk_to_amount_before_pause.

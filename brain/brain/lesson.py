@@ -48,14 +48,14 @@ def wifi(scr, history):
     switches = [n for n in _clickable(scr) if (n.get("cls") or "").endswith("Switch")]
     for sw in switches:
         if not sw.get("checked") and _row_has(scr, sw, WIFI_WORDS) and not wifi_on:
-            return _tap(sw, "Wi-Fi का बटन गोले में है। उसे दबाइए, बटन चालू हो जाएगा।")
+            return _tap(sw, "Wi-Fi का button गोले में है। उसे दबाइए, button चालू हो जाएगा।")
     if wifi_on and any(_row_has(scr, sw, WIFI_WORDS) for sw in switches) or (wifi_on and _networks(scr) and any(norm(label(n)) in WIFI_WORDS + ["internet"] for n in nodes(scr))):
         nets = _networks(scr)
         if nets:
             return _tap(nets[0], f"बहुत बढ़िया! अब अपने घर के Wi-Fi \"{label(nets[0])}\" को दबाइए।")
     for n in _clickable(scr):
         if wifi_on and _is(n, WIFI_WORDS):
-            return _tap(n, "Wi-Fi लिखे हुए पर दबाइए, नेटवर्क की सूची खुलेगी।")
+            return _tap(n, "Wi-Fi लिखे हुए पर दबाइए, network की सूची खुलेगी।")
     for n in _clickable(scr):
         if _is(n, ["internet", "इंटरनेट"]):
             return _tap(n, "अब Internet पर दबाइए।")
@@ -66,7 +66,7 @@ def wifi(scr, history):
             return _tap(n, f"अब \"{label(n).strip()[:len(w)] or label(n)}\" पर दबाइए।")
     for n in _clickable(scr):
         if _is(n, SETTINGS):
-            return _tap(n, "सेटिंग्स खोलते हैं। गोले वाले बटन को दबाइए।")
+            return _tap(n, "settings खोलते हैं। गोले वाले button को दबाइए।")
     return {"kind": "home", "node": None, "say": lines.GO_HOME}
 
 AIRPLANE_WORDS = ["airplane mode", "aeroplane mode", "flight mode", "airplane", "हवाई जहाज़ मोड", "हवाई जहाज मोड", "फ़्लाइट मोड"]
@@ -90,13 +90,13 @@ def wifi_off(scr, history):
         titled = any(norm(label(x)) in WIFI_WORDS + ["internet", "इंटरनेट"] for x in nodes(scr))
         n = on[0] if titled and len(on) == 1 else None  # the Internet page: its one switch is Wi-Fi
     if n:
-        return _tap(n, "गोले वाले बटन को दबाइए, Wi-Fi बंद हो जाएगा।")
+        return _tap(n, "गोले वाले button को दबाइए, Wi-Fi बंद हो जाएगा।")
     return {"kind": "swipe_down", "node": None, "say": "ऊपर से नीचे की ओर उँगली खींचिए।"}
 
 def airplane_off(scr, history):
     n = _switch_or_tile(scr, AIRPLANE_WORDS, True)
     if n:
-        return _tap(n, "गोले वाले बटन को दबाइए, हवाई जहाज़ वाला मोड बंद हो जाएगा।")
+        return _tap(n, "गोले वाले button को दबाइए, हवाई जहाज़ वाला mode बंद हो जाएगा।")
     return {"kind": "swipe_down", "node": None, "say": "ऊपर से नीचे की ओर उँगली खींचिए।"}
 
 def _first(scr, words, exact=False, desc=True):
@@ -113,7 +113,7 @@ def _open_settings(scr):
     """From anywhere: the Settings icon if it shows, else pull down the quick panel (its gear opens Settings)."""
     n = _first(scr, SETTINGS + ["सेटिंग्स"], exact=True)
     if n:
-        return _tap(n, "सेटिंग्स खोलते हैं। गोले वाले बटन को दबाइए।")
+        return _tap(n, "settings खोलते हैं। गोले वाले button को दबाइए।")
     return {"kind": "swipe_down", "node": None, "say": "ऊपर से नीचे की ओर उँगली खींचिए।"}
 
 def _slider(scr, near_words):
@@ -198,7 +198,7 @@ def _whatsapp(scr, history, goal):
     if "whatsapp" not in (scr.get("package") or ""):
         n = _first(scr, ["whatsapp", "व्हाट्सएप"], exact=True)
         if n:
-            return _tap(n, "WhatsApp खोलते हैं। गोले वाले बटन को दबाइए।")
+            return _tap(n, "WhatsApp खोलते हैं। गोले वाले button को दबाइए।")
         return {"kind": "home", "node": None, "say": lines.GO_HOME}
     if _first(scr, ["video call", "attach", "वीडियो कॉल", "अटैच"], exact=True):
         return None  # the chat is open
@@ -213,23 +213,23 @@ def video_call(scr, history, goal=None):
     if s:
         return s
     n = _first(scr, ["video call", "वीडियो कॉल"], exact=True)
-    return _tap(n, "ऊपर वीडियो कैमरे वाले बटन को दबाइए।") if n else {"kind": "wait", "node": None, "say": lines.WAIT}
+    return _tap(n, "ऊपर video कैमरे वाले button को दबाइए।") if n else {"kind": "wait", "node": None, "say": lines.WAIT}
 
 def photo(scr, history, goal=None):
     n = _first(scr, ["send", "भेजें"], exact=True)
     if n and ("caption" in all_label(scr) or "कैप्शन" in all_label(scr)):
-        return _tap(n, "अब भेजने वाले हरे बटन को दबाइए।")
+        return _tap(n, "अब भेजने वाले हरे button को दबाइए।")
     n = _first(scr, ["gallery", "गैलरी"], exact=True)
     if n:
-        return _tap(n, "\"Gallery\" पर दबाइए, वहाँ आपकी फ़ोटो हैं।")
+        return _tap(n, "\"Gallery\" पर दबाइए, वहाँ आपकी photo हैं।")
     pics = [x for x in _clickable(scr) if "photo" in norm(x.get("desc") or "") or (x.get("cls") or "").endswith("ImageView")]
     if "whatsapp" in (scr.get("package") or "") and len(pics) >= 2:
-        return {"kind": "pick", "node": pics[0]["id"], "say": "जो फ़ोटो भेजनी है, उसे दबाइए।"}
+        return {"kind": "pick", "node": pics[0]["id"], "say": "जो photo भेजनी है, उसे दबाइए।"}
     s = _whatsapp(scr, history, goal)
     if s:
         return s
     n = _first(scr, ["attach", "अटैच"], exact=True)
-    return _tap(n, "नीचे पिन वाले बटन को दबाइए।") if n else {"kind": "wait", "node": None, "say": lines.WAIT}
+    return _tap(n, "नीचे PIN वाले button को दबाइए।") if n else {"kind": "wait", "node": None, "say": lines.WAIT}
 
 def all_label(scr):
     return " | ".join(norm(label(n)) for n in nodes(scr))

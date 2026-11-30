@@ -103,7 +103,8 @@ def next_step(task_id, ask, scr, history, thinker, allow_thinker=True, listener=
         return _out("stop", lines.STORAGE_NOTHING, "phone")
     done = task_done(task_id, scr, goal)
     if done:
-        return _out("done", lines.done_line(task_id, listener), "phone", done=True)
+        say = lines.done_line(task_id, listener) if history else lines.already_line(task_id)
+        return _out("done", say, "phone", done=True)
     live = None
     if allow_thinker:
         try:

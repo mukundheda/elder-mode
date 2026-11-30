@@ -51,6 +51,11 @@ class Guarded:
             a = {**a, "node": None}   # it saw nothing, so it points at nothing
         return a
 
+    def classify(self, ask):
+        """Her words only (already redacted), never her screen. Returns a Task id from the fixed list or None."""
+        fn = getattr(self._inner, "classify", None)
+        return fn(ask) if callable(fn) else None
+
     def __getattr__(self, k):
         v = getattr(self._inner, k)
         if callable(v):

@@ -79,10 +79,16 @@ def is_replay(ask):
     a = _norm(ask)
     return any(w in a for w in REPLAY) and not _names_task(ask) and not is_abandon(ask)
 
+# His Pixel test, 30 Nov: speech recognition writes "₹1"; Hinglish says "rupaya bhej", "1 rupee bhej", "50 rs bhejo".
+_MONEY_AMOUNT = re.compile(r"(₹\s*\d|\b\d+\s*(rs|rupees?|rupay[ae]?|rupy[ae]?|rupiy[ae])\b|\b(ek|do|das|sau)\s+(rupay[ae]?|rupy[ae]?|rupees?)\b)", re.I)
+_SEND = re.compile(r"(bhej|भेज|send|transfer|ट्रांसफर)", re.I)
+
 def task_from_ask(ask):
     a = _norm(ask)
     if is_what_is(ask):
         return None
+    if _MONEY_AMOUNT.search(ask or "") and _SEND.search(ask or ""):
+        return "upi"
     for task_id, words in TASKS.items():
         if any(_has(a, w) for w in words):
             return task_id

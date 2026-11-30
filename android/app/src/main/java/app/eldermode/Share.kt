@@ -19,7 +19,7 @@ import java.io.File
  *  screen (checked again right before the screenshot). Without WhatsApp, Android's own share sheet opens. */
 object Share {
     const val TEXT = "मुझे यहाँ मदद चाहिए"
-    const val OFFER = "चाहें तो नीचे का हरा बटन दबाइए। WhatsApp खुलेगा, इस स्क्रीन की फ़ोटो के साथ। भेजना आप खुद दबाइए।"
+    const val OFFER = "चाहें तो नीचे का हरा button दबाइए। WhatsApp खुलेगा, इस screen की photo के साथ। भेजना आप खुद दबाइए।"
     private val APPS = listOf("com.whatsapp", "com.whatsapp.w4b")
 
     fun file(svc: android.content.Context) = File(svc.cacheDir, "share/screen.jpg")
