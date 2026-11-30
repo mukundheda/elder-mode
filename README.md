@@ -1,7 +1,7 @@
-# Helper (Elder mode)
+# Sahyogi (Elder mode)
 
-Parents over 60 call their children for every phone problem. Helper puts a big **मदद** (Help) button over every app.
-She taps it and asks in Hindi, "Wi-Fi kaise chalu karu?". The Helper reads her screen as it is right now, draws a
+Parents over 60 call their children for every phone problem. Sahyogi puts a big **मदद** (Help) button over every app.
+She taps it and asks in Hindi, "Wi-Fi kaise chalu karu?". Sahyogi reads her screen as it is right now, draws a
 Circle around the one button she should tap next, says it in Hindi, and waits for her tap. It never taps for her,
 so she learns to do it herself. It stops on any payment screen, except inside the money Task (below), where it
 points and she presses.
@@ -16,7 +16,7 @@ Aadhaar card in DigiLocker.
 
 Open http://localhost:8787. The main screen has a QR code that installs the app on an Android phone, the
 install walkthrough (unknown sources, Allow restricted settings), and the **Pretend phone** at /pretend: a phone on
-the page with a real Pixel's Settings screens, where the Helper plays its Tasks with the guide, Circles and Hindi voice.
+the page with a real Pixel's Settings screens, where Sahyogi plays its Tasks with the guide, Circles and Hindi voice.
 "Pretend Pay" on its home screen is a practice UPI app with pretend money: tap the chip "रमेश को 100 रुपये भेजने हैं"
 and answer हाँ to walk the whole payment. "Pretend Locker" is a practice DigiLocker with a sample document only (no
 number, no name): tap the chip "मुझे आधार कार्ड डाउनलोड करना है" and follow the Circle to the sample Aadhaar.
@@ -68,7 +68,7 @@ internet as it is.
 
 ## The parts
 
-- `android/`: the Helper app (Kotlin). An accessibility service reads the screen; overlays draw the Help button,
+- `android/`: Sahyogi app (Kotlin). An accessibility service reads the screen; overlays draw the Help button,
   the Circle, an arrow for swipes, and a caption. Hindi speech in uses Android's built-in speech recognition (on most phones Google's
   speech service); speech out uses the phone's own voice, or the Brain's ElevenLabs voice when a key is set.
   Build: `cd android && ./gradlew assembleDebug`. A built copy is in `release/helper.apk`.
@@ -77,7 +77,7 @@ internet as it is.
   exist on her screen and be tappable, the Circle uses the screen's own coordinates, nothing that pays or sends gets a Circle before
   her two yeses in the money Task (below) and the PIN pad never does, and Wi-Fi counts as done only when the phone reports it connected.
 - Talking and getting unstuck: tapping the Help button mid-Task pauses the Circle; any question gets one or two plain
-  Hindi lines, then the Circle comes back. After the Wi-Fi Task the Helper checks the phone itself (connected and the
+  Hindi lines, then the Circle comes back. After the Wi-Fi Task Sahyogi checks the phone itself (connected and the
   internet really working). If not, it walks a short fix list one thing at a time: airplane mode off, Wi-Fi off and on,
   restart the router. A wrong password gets one question, then back to the network.
 - Who it speaks to: set once at setup (माँ or पापा). Hindi words that agree with the listener change; nothing is guessed.
@@ -89,9 +89,9 @@ internet as it is.
 - Thinkers: `claude` (the Claude Code CLI), `anthropic` (your API key), `lesson` (no AI). A daily cap limits AI calls.
 - The guide: a small warm "jugnu" (firefly) with eyes flies to the button, lands with a ring, talks while pointing,
   shuts its eyes on a PIN screen, and hops when the Task is done. The setting "सिर्फ़ गोला" shows only the ring.
-- The DigiLocker Task ("मुझे आधार कार्ड डाउनलोड करना है"): fixed Steps, no model. Helper points at Sign In, the
+- The DigiLocker Task ("मुझे आधार कार्ड डाउनलोड करना है"): fixed Steps, no model. Sahyogi points at Sign In, the
   number box, the OTP box, Issued Documents and her Aadhaar; she types the mobile number, the OTP and the PIN herself.
-  Done only when the Aadhaar document itself is open. Helper never reads, says, stores or sends an OTP, an Aadhaar
+  Done only when the Aadhaar document itself is open. Sahyogi never reads, says, stores or sends an OTP, an Aadhaar
   number, a PIN or what the document says: the phone masks every digit run in DigiLocker, the Brain says only fixed
   lines there, never sends a DigiLocker screen to the model and never saves one, and no picture of DigiLocker ever
   leaves the phone (no family screen share, no WhatsApp share).
@@ -99,22 +99,22 @@ internet as it is.
   or more digits (an OTP, a phone or account number) is masked on the phone before the screen is sent; inside
   DigiLocker every digit is.
 - During a Task she can say "रहने दो" (stop), "फिर से बताओ" (say the last Step again), or ask for another Task.
-- The money Task (send money to a person on Google Pay). Helper points, she presses; it never presses Pay, never
+- The money Task (send money to a person on Google Pay). Sahyogi points, she presses; it never presses Pay, never
   reads or hears the PIN. Pay is pointed at only after two yeses from her: to the person's name as the app shows it,
   and to the name and amount read back. Only an explicit yes (हाँ, yes, सही) counts as yes for money; "ok" or "ठीक है" does not. Phone and account numbers are
   never spoken or logged. Done only when the app shows the payment went through.
 - Google Pay hides its amount, bank and PIN screens from accessibility apps, and blocks a payment while an
-  unverified accessibility app (Helper, installed outside the Play Store) is on. So on the person's page, after the
-  two yeses, Helper tells her the rest in one go and asks her to pause it: hold both volume keys for three seconds,
-  press Pay, type the amount, enter the PIN, then hold both volume keys again. Helper comes back to the same Task and
+  unverified accessibility app (Sahyogi, installed outside the Play Store) is on. So on the person's page, after the
+  two yeses, Sahyogi tells her the rest in one go and asks her to pause it: hold both volume keys for three seconds,
+  press Pay, type the amount, enter the PIN, then hold both volume keys again. Sahyogi comes back to the same Task and
   says done when it sees the new "Paid" message. The volume-key shortcut is set up once per phone, by hand
-  (Settings > Accessibility > Helper > Helper shortcut).
+  (Settings > Accessibility > Sahyogi > Sahyogi shortcut).
 
 ## Phone setup
 
 1. Install `release/helper.apk` (allow installs from your browser or file app when asked).
-2. Open Helper: tap **1. माइक की अनुमति दें**, then **2. Helper चालू करें** and switch Helper on.
-   If the switch is greyed out: Settings > Apps > Helper > ⋮ > **Allow restricted settings**.
+2. Open Sahyogi: tap **1. माइक की अनुमति दें**, then **2. Sahyogi चालू करें** and switch Sahyogi on.
+   If the switch is greyed out: Settings > Apps > Sahyogi > ⋮ > **Allow restricted settings**.
 3. Set the Brain address. Over USB, `adb reverse tcp:8787 tcp:8787` and the default `http://127.0.0.1:8787` keep
    working while Wi-Fi is off, which the Wi-Fi Task needs.
 

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Helper: Pretend phone</title>
+<title>Sahyogi: Pretend phone</title>
 <style>
  body{font:18px/1.5 system-ui,sans-serif;margin:0;background:#FFF9F2;color:#1a1a1a}
  main{max-width:1100px;margin:0 auto;padding:32px 20px;display:flex;gap:36px;flex-wrap:wrap;justify-content:center}
@@ -81,7 +81,7 @@
 </style></head><body><main>
 <div class="side">
  <h1>Pretend phone</h1>
- <p class="sub">The Helper reads this phone's screen, circles the next button and says it in Hindi. Tap the circled button, as she would. The screens are copies of a real Pixel's Settings.</p>
+ <p class="sub">Sahyogi reads this phone's screen, circles the next button and says it in Hindi. Tap the circled button, as she would. The screens are copies of a real Pixel's Settings.</p>
  <div class="card">
   <label for="ask"><b>Her Ask</b> (what she says after pressing मदद)</label>
   <input id="ask" value="Wi-Fi kaise chalu karu?">
@@ -90,11 +90,11 @@
    <span class="chip">फिर से बताओ</span><span class="chip">रहने दो</span></div>
   <button class="btn" id="go">मदद दबाइए</button>
   <div class="chips" id="answers"><span class="chip yes">हाँ</span><span class="chip no">नहीं</span>
-   <span class="small">Helper asked a question: answer as she would.</span></div>
-  <p class="small">Mid-Task, ask anything (for example "yeh kya hai?"): the Helper answers, then carries on.
-   "Pretend Pay" on the home screen is a practice UPI app with pretend money: Helper points, she presses, and on the PIN
+   <span class="small">Sahyogi asked a question: answer as she would.</span></div>
+  <p class="small">Mid-Task, ask anything (for example "yeh kya hai?"): Sahyogi answers, then carries on.
+   "Pretend Pay" on the home screen is a practice UPI app with pretend money: Sahyogi points, she presses, and on the PIN
    screen the guide shuts its eyes. "Pretend Locker" is a practice DigiLocker with a sample document only: she types the
-   mobile number, the OTP and the PIN herself, and Helper says done only when the Aadhaar itself is open.
+   mobile number, the OTP and the PIN herself, and Sahyogi says done only when the Aadhaar itself is open.
    "Pretend Messages" holds two made-up messages: open one and ask "यह मैसेज असली है?" to hear whether it shows the
    signs of a scam.</p>
  </div>
@@ -107,7 +107,7 @@
 const $ = id => document.getElementById(id);
 
 // The glide guide (build 8, the jugnu Mukund approved on 29 Nov): the same character as the phone's GuideView.
-// It flies on a curve with a trail to the button, lands with a ripple, points while the Helper talks, circles while it
+// It flies on a curve with a trail to the button, lands with a ripple, points while Sahyogi talks, circles while it
 // waits, spins while it thinks, shuts its eyes on the PIN screen, and hops on done.
 const guide = (() => {
   const G = {x: 0, y: 0, mode: 'gone', alpha: 0, want: 0, t: 0, mt: 0, dots: [], target: null, ripple: -1, shy: 0, hop: 0, blink: 0, blinkAt: 2.5,

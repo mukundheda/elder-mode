@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Helper: help on her screen</title>
+<title>Sahyogi: help on her screen</title>
 <style>
   :root { --ink:#16181d; --mute:#5b616e; --line:#e3e5ea; --go:#1f8c4c; --stop:#b3261e; }
   * { box-sizing:border-box; }
@@ -58,7 +58,7 @@ $("img").onclick = e => {
 };
 function tick() {
   post("/family/status", {}).then(s => {
-    if (s.code === 404) { $("state").textContent = "This link is not active yet: open the Helper app on her phone once."; return; }
+    if (s.code === 404) { $("state").textContent = "This link is not active yet: open Sahyogi app on her phone once."; return; }
     if (s.code !== 200) { $("state").textContent = s.error || "Link not valid."; return; }
     state = s.state;
     $("state").textContent = s.paused ? ({payment:"Paused: she is on a payment screen, so it is not shown.", password:"Paused: she is typing a password, so it is not shown.", locked:"Paused: her phone is locked or the screen is off."}[s.paused] || "Paused.") : (SAY[state] || state);
@@ -72,7 +72,7 @@ function tick() {
       $("msg").textContent = s.paused ? "Paused on a private screen." : "Her screen shows here once she says yes on her phone."; }
   }).catch(() => { $("state").textContent = "The Brain is not reachable."; });
 }
-if (!d || !k) $("state").textContent = "Open the link from the Helper app on her phone (it carries her phone's code).";
+if (!d || !k) $("state").textContent = "Open the link from Sahyogi app on her phone (it carries her phone's code).";
 else { tick(); setInterval(tick, 1000); }
 </script>
 </body></html>

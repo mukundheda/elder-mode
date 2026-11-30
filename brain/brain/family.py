@@ -70,7 +70,7 @@ class Family:
         with self.lock:
             code, p = self._phone(body, register=path == "/family/poll")
             if code != 200:
-                return code, {"error": {400: "bad id or key", 403: "wrong key", 404: "this phone has not opened the Helper yet",
+                return code, {"error": {400: "bad id or key", 403: "wrong key", 404: "this phone has not opened Sahyogi yet",
                                         503: "busy"}[code]}
             now = self.clock()
             if phone_side:

@@ -34,20 +34,20 @@ class MainActivity : Activity() {
             if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
         }
         fun button(t: String, on: () -> Unit) = Button(this).apply { text = t; textSize = 20f; isAllCaps = false; setOnClickListener { on() } }
-        col.addView(text("Helper", 34f, true))
-        col.addView(text("फ़ोन में कुछ भी करना हो, \"मदद\" बटन दबाइए और बोलिए। Helper सही बटन के चारों ओर गोला बनाएगा और आपके दबाने का इंतज़ार करेगा।", 20f))
+        col.addView(text("Sahyogi", 34f, true))
+        col.addView(text("फ़ोन में कुछ भी करना हो, \"मदद\" बटन दबाइए और बोलिए। Sahyogi सही बटन के चारों ओर गोला बनाएगा और आपके दबाने का इंतज़ार करेगा।", 20f))
         // Who the Helper speaks to (maa / papa): asked once in a plain native dialog (round 4), never guessed from the voice.
         chosen = text("", 18f); col.addView(chosen)
         col.addView(button("माँ या पापा बदलें") { askListener() })
         val perms = mutableListOf(android.Manifest.permission.RECORD_AUDIO)
         if (android.os.Build.VERSION.SDK_INT >= 33) perms.add(android.Manifest.permission.POST_NOTIFICATIONS)
         col.addView(button("1. माइक और सूचना की अनुमति दें") { requestPermissions(perms.toTypedArray(), 1) })
-        col.addView(button("2. Helper चालू करें") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
-        col.addView(text("Settings में \"Helper\" चुनें और चालू करें। अगर बटन धुंधला हो: App info, ऊपर ⋮, \"Allow restricted settings\"।", 16f))
+        col.addView(button("2. Sahyogi चालू करें") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+        col.addView(text("Settings में \"Sahyogi\" चुनें और चालू करें। अगर बटन धुंधला हो: App info, ऊपर ⋮, \"Allow restricted settings\"।", 16f))
         status = text("", 18f, true); col.addView(status)
         // EM-04: the Helper's own voice, or the phone's voice. The phone's voice is always the fallback.
         val voiceBtn = Button(this).apply { textSize = 18f; isAllCaps = false }
-        fun showVoice() { voiceBtn.text = if (Prefs.helperVoice(this)) "आवाज़: Helper की आवाज़ ✓ (बदलें)" else "आवाज़: फ़ोन की आवाज़ ✓ (बदलें)" }
+        fun showVoice() { voiceBtn.text = if (Prefs.helperVoice(this)) "आवाज़: Sahyogi की आवाज़ ✓ (बदलें)" else "आवाज़: फ़ोन की आवाज़ ✓ (बदलें)" }
         voiceBtn.setOnClickListener { Prefs.setHelperVoice(this, !Prefs.helperVoice(this)); showVoice() }
         showVoice(); col.addView(voiceBtn)
         // D3b/D12: asked once at setup; this button changes the answer later.
@@ -126,6 +126,6 @@ class MainActivity : Activity() {
         showListener()
         if (Prefs.listener(this) == null) askListener() else askConsent()
         if (Prefs.buttonHidden(this)) HelperService.unhide(this)  // opening Helper also brings the Help button back
-        status.text = (if (mic) "माइक: ✓" else "माइक: बाकी") + "     " + (if (on) "Helper: चालू ✓" else "Helper: बंद")
+        status.text = (if (mic) "माइक: ✓" else "माइक: बाकी") + "     " + (if (on) "Sahyogi: चालू ✓" else "Sahyogi: बंद")
     }
 }

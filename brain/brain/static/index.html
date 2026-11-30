@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Helper: Elder mode</title>
+<title>Sahyogi: Elder mode</title>
 <style>
  body{font:18px/1.5 system-ui,sans-serif;margin:0;background:#FFF9F2;color:#1a1a1a}
  main{max-width:760px;margin:0 auto;padding:40px 20px}
@@ -13,12 +13,12 @@
  #addr{font:16px system-ui;padding:8px 10px;border:2px solid #f3d9c2;border-radius:10px;width:260px;max-width:100%;box-sizing:border-box}
  .small{font-size:15px;color:#5c4a3a} h3{margin:18px 0 4px;font-size:19px}
 </style></head><body><main>
-<h1>Helper</h1>
-<p class="sub">Tap the Help button, ask in Hindi, and the Helper circles the right button on your own screen and waits for your tap.</p>
+<h1>Sahyogi</h1>
+<p class="sub">Tap the Help button, ask in Hindi, and Sahyogi circles the right button on your own screen and waits for your tap.</p>
 <div class="card"><p>Brain: <span id="st">checking…</span></p></div>
 <div class="card">
  <h2>See it first: the Pretend phone</h2>
- <p>A phone on this page. Press <b>मदद</b>, and the Helper reads the screen, circles the next button and says it in Hindi. You tap, it waits.</p>
+ <p>A phone on this page. Press <b>मदद</b>, and Sahyogi reads the screen, circles the next button and says it in Hindi. You tap, it waits.</p>
  <p><a class="btn" href="/pretend">Open the Pretend phone</a></p>
 </div>
 <div class="card">
@@ -38,20 +38,20 @@
   <li>Android says it <b>isn't allowed to install unknown apps from this source</b>: tap <b>Settings</b>, switch on <b>Allow from this source</b>, go back, tap <b>Install</b>.</li>
   <li>If Play Protect asks, tap <b>More details</b>, then <b>Install anyway</b>.</li>
  </ol>
- <h3>2. Switch the Helper on</h3>
+ <h3>2. Switch Sahyogi on</h3>
  <ol>
-  <li>Open <b>Helper</b>. Choose <b>माँ</b> or <b>पापा</b>, then tap <b>1. माइक और सूचना की अनुमति दें</b> and allow both.</li>
-  <li>Tap <b>2. Helper चालू करें</b>. In the list, tap <b>Helper</b> and switch it on.</li>
-  <li>If the switch is greyed out and says <b>Restricted setting</b>: open Settings, Apps, Helper, tap <b>⋮</b> at the top right, then <b>Allow restricted settings</b> and confirm with your PIN. Go back and switch Helper on.</li>
+  <li>Open <b>Sahyogi</b>. Choose <b>माँ</b> or <b>पापा</b>, then tap <b>1. माइक और सूचना की अनुमति दें</b> and allow both.</li>
+  <li>Tap <b>2. Sahyogi चालू करें</b>. In the list, tap <b>Sahyogi</b> and switch it on.</li>
+  <li>If the switch is greyed out and says <b>Restricted setting</b>: open Settings, Apps, Sahyogi, tap <b>⋮</b> at the top right, then <b>Allow restricted settings</b> and confirm with your PIN. Go back and switch Sahyogi on.</li>
  </ol>
  <h3>3. Connect it to this Brain</h3>
  <ol>
-  <li>In the Helper app, type the address above into <b>Brain का पता</b> and tap <b>Brain जाँचें</b>.</li>
+  <li>In Sahyogi app, type the address above into <b>Brain का पता</b> and tap <b>Brain जाँचें</b>.</li>
   <li>Tap the orange <b>मदद</b> button and say: <i>"awaaz kam sunai deti hai"</i> or <i>"screen ki roshni badhao"</i>.</li>
  </ol>
  <p class="small">The Wi-Fi Task switches Wi-Fi off and on, which cuts the phone off from this computer. Over a USB cable it keeps working: <code>adb reverse tcp:8787 tcp:8787</code> and the address <code>http://127.0.0.1:8787</code>.</p>
 </div>
-<div class="card"><p>The Helper never taps for you. It only circles and waits. It stops on any payment screen.</p></div>
+<div class="card"><p>Sahyogi never taps for you. It only circles and waits. It stops on any payment screen.</p></div>
 </main>
 <script src="/static/vendor/qrcode.js"></script>
 <script>
@@ -66,7 +66,7 @@ addr.addEventListener('input', draw);
 fetch('/health').then(r=>r.json()).then(h=>{
   document.getElementById('st').textContent = 'running, Live reading by ' +
     (h.thinker==='lesson' ? 'Fixed lesson (no key set)' : h.thinker) + ', ' + h.used_today + ' of ' + h.cap + ' used today, voice: ' +
-    (h.voice==='elevenlabs' ? 'Helper voice' : "the phone's own");
+    (h.voice==='elevenlabs' ? 'Sahyogi voice' : "the phone's own");
   addr.value = local ? (h.lan_url || location.origin) : location.origin; draw();
   if (local) document.getElementById('addrnote').textContent =
     "Guessed from this computer. If the phone cannot open it, type this computer's Wi-Fi address (for example http://192.168.1.20:8787).";
